@@ -332,6 +332,7 @@ static void screen_mode(emu_screen_t *mode)
          */
         mode->view_h = 600;
         mode->view_w = 800;
+        mode->smooth = m.height == 960;     /* (TT High shrunk into the window: grey, not rows lost) */
     } else if (m.height == 276) {
         /* A frame with its borders open (416 x 276 low resolution pixels,
          * 832 medium): square pixels as the normal picture's, at the

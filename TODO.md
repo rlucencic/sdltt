@@ -7,7 +7,8 @@ the TT and the Falcon; since that day this repository, sdltt).
 
 Done (esp32ste's core with `ST_TT`, its CLAUDE.md "The TT"): SCSI disks
 (2026-12-17: the NCR 5380 and the SCSI DMA in front of esp32emu's
-`components/scsi`, SCSI 0 and 1 in the drive list beside ACSI 0), the 68030 at
+`components/scsi`, SCSI 0 and 1 in the drive list beside ACSI 0), TT High
+filtered when shrunk into the window (sdlemu's `emu_screen_t.smooth`), the 68030 at
 32 MHz with its MMU and FPU, TT-RAM at $01000000 and the 32-bit map, TOS
 3.06 (512 KB) with its patches (no ROM CRC check, no spin-up wait, every
 resolution in Set Preferences), the TT shifter's six modes and 256-colour
@@ -25,8 +26,6 @@ Next:
 - The TT's video timing (the frame loop is the STE's 50/60 Hz now), Timer B
   and the video counter in the TT's modes, line keys for the presenter.
 - ST-RAM up to 10 MB (the core's ST-RAM ends at 4 MB), TT-RAM to 256 MB.
-- TT High's picture in a 960 x 600 window: scaled down by nearest pixel
-  (lines dropped); a smooth scale for it, or a bigger window.
 - The 68882's FSAVE frame (Musashi's is the 68881's IDLE frame: TOS's
   _FPU cookie says 68881), the caches' timing (CACR), VME.
 - The status card's Palette row for the TT palette.
