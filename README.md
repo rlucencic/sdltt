@@ -22,7 +22,7 @@ window, sound, setup screen, web page and console are
 - The serial ports Modem 2 and Serial 2 as TCP ports 2331 and 2332 on
   127.0.0.1 (`nc 127.0.0.1 2331`).
 
-Not yet: the TT's own video timing, the Falcon (`TODO.md`).
+Not yet: the Falcon (`TODO.md`).
 
 ## Building
 

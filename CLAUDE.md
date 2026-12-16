@@ -54,5 +54,8 @@ folder drive as C:; every resolution chosen in Set Preferences and shown
 (the host's scripted mouse): ST Low, ST Medium, ST High, TT Low (8 planes),
 TT Medium, TT High (1280 x 960), and back from TT High to TT Medium. Not
 yet: sdltt in a window by hand, sound heard, the Pi and the Linux PC,
-programs from C: or floppies, the TT's video timing (the frame loop is the
-STE's).
+programs from C: or floppies.
+
+Checked (2026-12-17): the TT's own video timing (esp32ste's CLAUDE.md):
+sdltt headless at 100%, 60.0 frames a second, the emulation 25% of a
+core; only changed lines redrawn (line keys).
