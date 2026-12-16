@@ -16,6 +16,11 @@
 #include <sys/statvfs.h>
 #include <pthread.h>
 #include <unistd.h>
+#include <errno.h>
+#include <fcntl.h>
+#include <netinet/in.h>
+#include <arpa/inet.h>
+#include <sys/socket.h>
 #include "emu/log.h"
 #include "emu/console.h"
 #include "emu/emu.h"
@@ -259,11 +264,99 @@ static void every_second(void)
 /* ---- The CPU's speed: the TT's 68030 at 32 MHz (the core's, 4 x an STE's) ---- */
 #define ST_MHZ(speed)   (8.021247f * (speed) / ST_CPU_SPEED_8MHZ)     /* (a PAL STE's 32.084988 MHz / 4) */
 
+/* ---- The SCC's lines as TCP ports on 127.0.0.1 ----
+ *
+ * Modem 2 (SCC B) on 2331, Serial 2 (SCC A) on 2332: one client each (nc,
+ * telnet, a terminal program); what the TT sends goes to it, what it sends
+ * is queued for the TT's receiver. Polled on the emulation task before each
+ * frame (the core's tx callback comes on that task too).
+ */
+enum { SERIAL_LINES = 2 };
+static const struct { int channel, port; const char *name; } s_lines[SERIAL_LINES] = {
+    { 1, 2331, "Modem 2 (SCC B)" }, { 0, 2332, "Serial 2 (SCC A)" },
+};
+static int s_listen[SERIAL_LINES] = { -1, -1 }, s_client[SERIAL_LINES] = { -1, -1 };
+static uint8_t s_pending[SERIAL_LINES][256];    /* received, not yet taken by the SCC */
+static int s_pending_n[SERIAL_LINES];
+
+static void serial_open(void)
+{
+    static bool done;
+    if (done) {
+        return;
+    }
+    done = true;
+    for (int i = 0; i < SERIAL_LINES; i++) {
+        int fd = socket(AF_INET, SOCK_STREAM, 0);
+        int one = 1;
+        setsockopt(fd, SOL_SOCKET, SO_REUSEADDR, &one, sizeof(one));
+        struct sockaddr_in a = { .sin_family = AF_INET, .sin_port = htons(s_lines[i].port),
+                                 .sin_addr.s_addr = htonl(INADDR_LOOPBACK) };
+        if (fd < 0 || bind(fd, (struct sockaddr *)&a, sizeof(a)) != 0 || listen(fd, 1) != 0) {
+            EMU_LOGW(TAG, "%s: no port %d (%s)", s_lines[i].name, s_lines[i].port, strerror(errno));
+            if (fd >= 0) {
+                close(fd);
+            }
+            continue;
+        }
+        fcntl(fd, F_SETFL, O_NONBLOCK);
+        s_listen[i] = fd;
+        EMU_LOGI(TAG, "%s on 127.0.0.1:%d", s_lines[i].name, s_lines[i].port);
+    }
+}
+
+static void serial_out(int channel, uint8_t byte)
+{
+    for (int i = 0; i < SERIAL_LINES; i++) {
+        if (s_lines[i].channel == channel && s_client[i] >= 0) {
+            (void)send(s_client[i], &byte, 1, 0);   /* (a full socket drops it: a line has no flow control here) */
+        }
+    }
+}
+
+static void serial_poll(void)
+{
+    serial_open();
+    for (int i = 0; i < SERIAL_LINES; i++) {
+        if (s_listen[i] >= 0 && s_client[i] < 0) {
+            int c = accept(s_listen[i], NULL, NULL);
+            if (c >= 0) {
+                fcntl(c, F_SETFL, O_NONBLOCK);
+                s_client[i] = c;
+                s_pending_n[i] = 0;
+                EMU_LOGI(TAG, "%s: connected", s_lines[i].name);
+            }
+        }
+        if (s_client[i] < 0) {
+            continue;
+        }
+        if (s_pending_n[i] < (int)sizeof(s_pending[i])) {
+            ssize_t n = recv(s_client[i], s_pending[i] + s_pending_n[i], sizeof(s_pending[i]) - s_pending_n[i], 0);
+            if (n == 0 || (n < 0 && errno != EAGAIN && errno != EWOULDBLOCK)) {
+                close(s_client[i]);
+                s_client[i] = -1;
+                EMU_LOGI(TAG, "%s: closed", s_lines[i].name);
+                continue;
+            }
+            if (n > 0) {
+                s_pending_n[i] += (int)n;
+            }
+        }
+        int k = 0;
+        while (k < s_pending_n[i] && st_tt_scc_receive(s_lines[i].channel, s_pending[i][k])) {
+            k++;
+        }
+        memmove(s_pending[i], s_pending[i] + k, s_pending_n[i] - k);
+        s_pending_n[i] -= k;
+    }
+}
+
 /* The emulation task sets the floppy's timing before each frame: the
  * setting may change on another task (setup screen, console) at any time
  */
 static void run_frame(void)
 {
+    serial_poll();
     static const st_floppy_timing_t floppy[] = { ST_FLOPPY_FAST, ST_FLOPPY_AUTO, ST_FLOPPY_REAL };
     disk_space_check();
     st_set_floppy_timing(floppy[settings.floppy <= SETTINGS_FLOPPY_REAL ? settings.floppy : SETTINGS_FLOPPY_AUTO]);
@@ -321,6 +414,7 @@ static bool start(void)
             st_tt_nvram_set(settings.nvram);
         }
         st_tt_set_clock_offset(settings.clock_offset);
+        st_tt_scc_tx(serial_out);
     }
     tos_rom_unmap(&tos);    /* st_init copied it */
     s_cfg.tos = NULL;
@@ -933,6 +1027,14 @@ static void status_rows(emu_json_t *j)
                  "; %c: the data folder (GEMDOS, through the emulator's cartridge EMUDRIVE.TOS)", st_hd_drive());
     }
     emu_json_row(j, "Disks", text);
+
+    n = 0;
+    text[0] = 0;
+    for (int i = 0; i < SERIAL_LINES && n < sizeof(text); i++) {
+        n += snprintf(text + n, sizeof(text) - n, "%s%s: 127.0.0.1:%d%s", i ? "; " : "", s_lines[i].name,
+                      s_lines[i].port, s_listen[i] < 0 ? " (not open)" : s_client[i] >= 0 ? " (connected)" : "");
+    }
+    emu_json_row(j, "Serial", text);
 }
 
 static void status(emu_json_t *j, int section)

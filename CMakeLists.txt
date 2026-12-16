@@ -32,7 +32,7 @@ target_include_directories(sdltt PRIVATE
     src
     "${ESP32STE_DIR}/components/atari_st/include"
     "${ESP32STE_DIR}/components/atari_st")
-sdlemu_add_cores(sdltt musashi diskspace scsi)
+sdlemu_add_cores(sdltt musashi diskspace scsi z8530)
 # The 68030 with its MMU (Musashi's M68K_68030, as sdlmac3's), the core's TT
 # code (ST_TT); none of the 68000's bus-slot, prefetch or fault-address
 # options, which model the ST's 68000 cycle by cycle

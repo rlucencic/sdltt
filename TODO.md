@@ -15,15 +15,17 @@ resolution in Set Preferences), the TT shifter's six modes and 256-colour
 palette with a multisync monitor (the mono-detect line follows the mode),
 the TT-MFP (mfp.c compiled again), the MC146818 (2026-12-17: settable,
 update in progress, its interrupts, the NVRAM and the clock kept across
-runs in the settings; the machine's wall clock), the SCU, the configuration switches, register-level SCC and SCC
-DMA.
+runs in the settings; the machine's wall clock), the SCC (2026-12-17:
+esp32emu's Z8530 at level 5, Modem 2 and Serial 2 as TCP ports 2331 and
+2332), the SCU, the configuration switches, SCC DMA (registers).
 
 Next:
 
-- The SCC on esp32emu's `z8530` (its interrupts at level 5), serial ports.
 - The TT's video timing (the frame loop is the STE's 50/60 Hz now), Timer B
   and the video counter in the TT's modes, line keys for the presenter.
 - ST-RAM up to 10 MB (the core's ST-RAM ends at 4 MB), TT-RAM to 256 MB.
+- Modem 1 and Serial 1 (the MFPs' USARTs: the ST core's stub), the SCC's
+  DMA (registers only).
 - The 68882's FSAVE frame (Musashi's is the 68881's IDLE frame: TOS's
   _FPU cookie says 68881), the caches' timing (CACR), VME.
 - The status card's Palette row for the TT palette.

@@ -17,11 +17,12 @@ window, sound, setup screen, web page and console are
   a multisync monitor: ST Low, ST Medium, ST High, TT Low (320 × 480, 256
   colours), TT Medium (640 × 480, 16 colours) and TT High (1280 × 960,
   black and white).
-- The data folder as hard disk C:, floppy images in A: and B:, ACSI hard
-  disk images.
+- The data folder as hard disk C:, floppy images in A: and B:, ACSI and
+  SCSI hard disk images.
+- The serial ports Modem 2 and Serial 2 as TCP ports 2331 and 2332 on
+  127.0.0.1 (`nc 127.0.0.1 2331`).
 
-Not yet: SCSI disks, serial ports, the TT's own video timing, the Falcon
-(`TODO.md`).
+Not yet: the TT's own video timing, the Falcon (`TODO.md`).
 
 ## Building
 
