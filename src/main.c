@@ -926,6 +926,19 @@ static void status_rows(emu_json_t *j)
                        sm.width == 1280 ? "TT High: 1280 × 960, black and white" : "?";
     emu_json_row(j, "Screen", mode);
 
+    /* The colours the mode shows as swatches (TT Low's 256 narrower) */
+    static char pal[256 * 40 + 64];
+    static uint16_t colours[256];
+    int count = st_tt_palette(colours);
+    size_t pn = count == 2 ? snprintf(pal, sizeof(pal), "%s: ", colours[0] ? "Black on white" : "White on black") :
+               count == 256 ? snprintf(pal, sizeof(pal), "256 of 4096 colours: ") :
+                              snprintf(pal, sizeof(pal), "%d of 4096 colours: ", count);
+    for (int i = 0; i < count && pn < sizeof(pal); i++) {
+        pn += snprintf(pal + pn, sizeof(pal) - pn, count == 256 ? "<b style=\"background:#%03x\">&nbsp;</b>" :
+                      "<b style=\"background:#%03x\">&nbsp;&nbsp;&nbsp;</b> ", colours[i]);
+    }
+    emu_json_row(j, "Palette", pal);
+
     /* The YM2149's channels sounding (2 MHz / 16 / period), the DMA sound,
      * the LMC1992's volume
      */
