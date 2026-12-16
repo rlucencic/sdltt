@@ -132,7 +132,16 @@ bool st_host_disk_free(const char *path, uint64_t *total, uint64_t *free_bytes)
  * Count an image at insert while emulation is paused, and between frames
  * once its write count has settled. The data folder is queried separately.
  */
-enum { FLOPPIES = 2, DRIVES = FLOPPIES + ST_ACSI_DEVICES, SPACE_SD = DRIVES };
+/* The drives: A:, B:, ACSI 0, SCSI 0, SCSI 1 (sdlemu's drive pages take
+ * five; the core has ACSI 1 and SCSI 2-6 too)
+ */
+enum { FLOPPIES = 2, ACSI_DRIVE = 2, SCSI_DRIVE = 3, SCSI_DRIVES = 2, DRIVES = SCSI_DRIVE + SCSI_DRIVES,
+       SPACE_SD = DRIVES };
+
+static bool is_scsi(int d)
+{
+    return d >= SCSI_DRIVE;
+}
 
 typedef struct {
     uint64_t free, size;
@@ -140,7 +149,7 @@ typedef struct {
     bool waiting;                   /* written since: once the writes stop */
 } space_t;
 
-static space_t s_space[DRIVES + 1];     /* A:, B:, ACSI 0, ACSI 1, the data folder */
+static space_t s_space[DRIVES + 1];     /* A:, B:, ACSI 0, SCSI 0, SCSI 1, the data folder */
 static pthread_mutex_t s_space_lock = PTHREAD_MUTEX_INITIALIZER;
 
 static void space_set(int d, uint64_t free_bytes, uint64_t size)
@@ -166,7 +175,7 @@ static void image_space_count(int d)
     s_space[d].waiting = false;
     uint64_t f = 0, size = 0;
     bool known = d < FLOPPIES ? st_floppy_space(d, &f, &size) :
-                                st_acsi_space(d - FLOPPIES, &f, &size);
+                 is_scsi(d) ? st_scsi_space(d - SCSI_DRIVE, &f, &size) : st_acsi_space(0, &f, &size);
     space_set(d, known ? f : 0, known ? size : 0);
 }
 
@@ -174,10 +183,15 @@ static void disk_write_counts(uint32_t writes[DRIVES])
 {
     st_floppy_status_t fs;
     st_acsi_status_t as;
+    st_scsi_status_t ss;
     st_floppy_status(&fs);
     st_acsi_status(&as);
+    st_scsi_status(&ss);
     memcpy(writes, fs.writes, sizeof(fs.writes));
-    memcpy(writes + FLOPPIES, as.writes, sizeof(as.writes));
+    writes[ACSI_DRIVE] = as.writes[0];
+    for (int i = 0; i < SCSI_DRIVES; i++) {
+        writes[SCSI_DRIVE + i] = ss.writes[i];
+    }
 }
 
 /* On the emulation thread, between frames */
@@ -552,19 +566,19 @@ static const emu_choice_t choices[] = {
     { "Floppy", floppy_names, floppy_get, floppy_set, true },   /* live */
 };
 
-/* ---- Disks: floppies in A: and B:, hard disk images on ACSI 0 and 1 ---- */
+/* ---- Disks: floppies in A: and B:, hard disk images on ACSI 0, SCSI 0 and 1 ---- */
 
 static const char *const extensions[] = { ".st", ".msa", ".stx", ".img", ".hd", NULL };
-static const char *const drive_names[DRIVES] = { "A:", "B:", "ACSI 0", "ACSI 1" };
+static const char *const drive_names[DRIVES] = { "A:", "B:", "ACSI 0", "SCSI 0", "SCSI 1" };
 #define FLOPPY_BYTES 737280u
 #define MIB (1024u * 1024u)
 #define AHDI_TEMPLATE "AHDI.IMG"
 
 static const disks_size_t sizes[] = {
     { FLOPPY_BYTES, "720 KiB floppy" },
-    { 32 * MIB, "32 MiB ACSI hard disk" },
-    { 128 * MIB, "128 MiB ACSI hard disk" },
-    { 256 * MIB, "256 MiB ACSI hard disk" },
+    { 32 * MIB, "32 MiB hard disk" },
+    { 128 * MIB, "128 MiB hard disk" },
+    { 256 * MIB, "256 MiB hard disk" },
 };
 
 static bool hard_disk_name(const char *name)
@@ -578,7 +592,8 @@ static bool disk_accepts(int drive, const char *name)
     return (drive >= FLOPPIES) == hard_disk_name(name);
 }
 
-/* Where new ACSI disks get Atari's AHDI driver from: ahdi.img in st/roms
+/* Where new hard disks get Atari's AHDI driver from (AHDI 6 drives the
+ * TT's SCSI and ACSI alike): ahdi.img in tt/roms
  * (where the boards flash roms/ahdi.img from: esp32ste's roms/README.md
  * prepares it), else a bootable AHDI.IMG among the disk images (the boards'
  * fallback on the SD card). Its path in `path`; false if there's neither.
@@ -600,7 +615,7 @@ static const char *disk_create_unavailable(uint32_t bytes)
     }
     char source[1400];
     return ahdi_template(source, sizeof(source)) ? NULL :
-           "To create ACSI hard disks, copy a prepared ahdi.img into st/roms or upload a bootable AHDI.IMG, "
+           "To create hard disks, copy a prepared ahdi.img into tt/roms or upload a bootable AHDI.IMG, "
            "then reload this page.";
 }
 
@@ -622,7 +637,7 @@ static const char *disk_extension(uint32_t bytes)
 static bool disk_insert(int drive, const char *path)
 {
     bool ok = drive < FLOPPIES ? st_floppy_insert(drive, path) :
-                                st_acsi_insert(drive - FLOPPIES, path);
+              is_scsi(drive) ? st_scsi_insert(drive - SCSI_DRIVE, path) : st_acsi_insert(0, path);
     uint32_t writes[DRIVES];
     disk_write_counts(writes);
     s_space[drive].writes = writes[drive];
@@ -632,8 +647,10 @@ static bool disk_insert(int drive, const char *path)
 
 static void disk_eject(int drive)
 {
-    if (drive >= FLOPPIES) {
-        st_acsi_eject(drive - FLOPPIES);
+    if (is_scsi(drive)) {
+        st_scsi_eject(drive - SCSI_DRIVE);
+    } else if (drive >= FLOPPIES) {
+        st_acsi_eject(0);
     } else {
         st_floppy_eject(drive);
     }
@@ -643,12 +660,14 @@ static void disk_eject(int drive)
 
 static const char *disk_path(int drive)
 {
-    return drive >= FLOPPIES ? st_acsi_path(drive - FLOPPIES) : st_floppy_path(drive);
+    return is_scsi(drive) ? st_scsi_path(drive - SCSI_DRIVE) :
+           drive >= FLOPPIES ? st_acsi_path(0) : st_floppy_path(drive);
 }
 
 static bool disk_write_protected(int drive)
 {
-    return drive >= FLOPPIES ? st_acsi_write_protected(drive - FLOPPIES) : st_floppy_write_protected(drive);
+    return is_scsi(drive) ? st_scsi_write_protected(drive - SCSI_DRIVE) :
+           drive >= FLOPPIES ? st_acsi_write_protected(0) : st_floppy_write_protected(drive);
 }
 
 static bool disk_create(const char *path, uint32_t bytes)
@@ -887,7 +906,7 @@ static void status_rows(emu_json_t *j)
              tm.tm_year + 1900, tm.tm_mon + 1, tm.tm_mday, tm.tm_hour, tm.tm_min, tm.tm_sec);
     emu_json_row(j, "IKBD", text);
 
-    n = snprintf(text, sizeof(text), "A:, B: WD1772 (.ST, .MSA, .STX); ACSI 0, 1 (.IMG, .HD)");
+    n = snprintf(text, sizeof(text), "A:, B: WD1772 (.ST, .MSA, .STX); ACSI 0, SCSI 0, 1 (.IMG, .HD: an NCR 5380)");
     if (s_cfg.hd_path != NULL) {
         snprintf(text + n, sizeof(text) - n,
                  "; %c: the data folder (GEMDOS, through the emulator's cartridge EMUDRIVE.TOS)", st_hd_drive());
@@ -912,18 +931,26 @@ static void status(emu_json_t *j, int section)
                              fs.reads[d], fs.writes[d], name ? text : NULL, free_bytes, size);
     }
     st_acsi_status_t as;
+    st_scsi_status_t ss;
     st_acsi_status(&as);
-    for (int i = 0; i < ST_ACSI_DEVICES; i++) {
-        const char *name = disks_name(FLOPPIES + i);
+    st_scsi_status(&ss);
+    for (int d = ACSI_DRIVE; d < DRIVES; d++) {
+        const char *name = disks_name(d);
         if (name == NULL) {
             continue;
         }
-        uint64_t bytes = st_acsi_size(i);
+        int id = is_scsi(d) ? d - SCSI_DRIVE : 0;
+        uint64_t bytes = is_scsi(d) ? st_scsi_size(id) : st_acsi_size(0);
         snprintf(text, sizeof(text), "%llu %s hard disk", (unsigned long long)(bytes >> (bytes >= 1 << 20 ? 20 : 10)),
                  bytes >= 1 << 20 ? "MB" : "KB");
-        uint64_t free_bytes, size = space_get(FLOPPIES + i, &free_bytes);
-        emu_json_drive_space(j, drive_names[FLOPPIES + i], name, st_acsi_write_protected(i), as.light == i,
-                             as.reads[i], as.writes[i], text, free_bytes, size);
+        uint64_t free_bytes, size = space_get(d, &free_bytes);
+        if (is_scsi(d)) {
+            emu_json_drive_space(j, drive_names[d], name, st_scsi_write_protected(id), ss.light == id,
+                                 ss.reads[id], ss.writes[id], text, free_bytes, size);
+        } else {
+            emu_json_drive_space(j, drive_names[d], name, st_acsi_write_protected(0), as.light == 0,
+                                 as.reads[0], as.writes[0], text, free_bytes, size);
+        }
     }
     if (s_cfg.hd_path != NULL) {
         char last[100], letter[3] = { st_hd_drive(), ':', 0 };

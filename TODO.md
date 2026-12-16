@@ -5,20 +5,19 @@ the TT and the Falcon; since that day this repository, sdltt).
 
 ## The TT (started 2026-12-16)
 
-Done (esp32ste's core with `ST_TT`, its CLAUDE.md "The TT"): the 68030 at
+Done (esp32ste's core with `ST_TT`, its CLAUDE.md "The TT"): SCSI disks
+(2026-12-17: the NCR 5380 and the SCSI DMA in front of esp32emu's
+`components/scsi`, SCSI 0 and 1 in the drive list beside ACSI 0), the 68030 at
 32 MHz with its MMU and FPU, TT-RAM at $01000000 and the 32-bit map, TOS
 3.06 (512 KB) with its patches (no ROM CRC check, no spin-up wait, every
 resolution in Set Preferences), the TT shifter's six modes and 256-colour
 palette with a multisync monitor (the mono-detect line follows the mode),
 the TT-MFP (mfp.c compiled again), the MC146818 (the host's time, NVRAM in
-memory), the SCU, the configuration switches, register-level SCC, SCC DMA,
-SCSI DMA and NCR 5380 (a bus without targets).
+memory), the SCU, the configuration switches, register-level SCC and SCC
+DMA.
 
 Next:
 
-- SCSI disks: the NCR 5380 in front of esp32emu's `components/scsi` targets
-  (the user, 2026-12-16: "already implemented for some other emulator"),
-  images in `tt/`, the SCSI DMA and the TT-MFP's interrupts for it.
 - The MC146818 as esp32pc's `rtc.c` has it (the user: "RTC may also be
   implemented"): settable time, update-in-progress, the periodic interrupt,
   the NVRAM kept in the settings file across runs.

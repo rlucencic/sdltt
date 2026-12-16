@@ -14,7 +14,7 @@ glue: `src/` began as a copy of sdlste's.
 
 | Path | What |
 |---|---|
-| `src/main.c` | The TT as an `emu_machine_t`: ST-RAM (2 or 4 MB) and TT-RAM (none, 4, 16 or 64 MB) allocated, TOS 3.06 from `tt/roms`, `st_init()` with `ST_MODEL_TT`, every resolution offered (`any_resolution`: TOS 3.06's patches), the data folder as C: and booting from it, the floppy and ACSI images in its `tt/`, the setup screen's rows (Model, System, ST-RAM, TT-RAM, Floppy), the TT's own modes 4:3 in the window (`screen_mode()`), the web page's card (System, ROM, Memory, Free RAM over both RAMs, Screen by the TT mode, Sound, Interrupts, Keyboard, IKBD, Disks), the console's `R <tos> <ST-RAM KB> <TT-RAM MB>` |
+| `src/main.c` | The TT as an `emu_machine_t`: ST-RAM (2 or 4 MB) and TT-RAM (none, 4, 16 or 64 MB) allocated, TOS 3.06 from `tt/roms`, `st_init()` with `ST_MODEL_TT`, every resolution offered (`any_resolution`: TOS 3.06's patches), the data folder as C: and booting from it, the floppy and ACSI images in its `tt/`, the setup screen's rows (Model, System, ST-RAM, TT-RAM, Floppy), the drives A:, B:, ACSI 0, SCSI 0, SCSI 1 (sdlemu's five; new hard disks with AHDI 6.061 from `tt/roms/ahdi.img` or an AHDI.IMG, for either bus), the TT's own modes 4:3 in the window (`screen_mode()`), the web page's card (System, ROM, Memory, Free RAM over both RAMs, Screen by the TT mode, Sound, Interrupts, Keyboard, IKBD, Disks), the console's `R <tos> <ST-RAM KB> <TT-RAM MB>` |
 | `src/settings.c` | Section `tt`: `model` (0 the TT030), `tos` (0 3.06 UK, 1 3.06 German), `st_ram_kb`, `tt_ram_mb`, `rez`, `floppy` |
 | `src/tos_rom.c` | `tt/roms/tos306.img`, `tos306de.img` through `emu_rom_read()` (512 KB at $E00000; 192 and 256 KB images too) |
 | `TODO.md` | The TT's missing pieces, then the Falcon |
@@ -42,6 +42,10 @@ The machine's own checks run in esp32ste's host build: `make -C
 patches). Headless here: `SDL_VIDEO_DRIVER=offscreen`, `XDG_CONFIG_HOME` a
 scratch folder (the settings file is otherwise the user's), the console on
 its own port (`-p`).
+
+Checked (2026-12-17): a 32 MB AHDI disk on SCSI 0 boots, C: on it, the
+data folder D:, its free space on the web page (sdltt headless, the disk
+put in from the console).
 
 Checked (2026-12-16, the Mac): TOS 3.06 boots to its desktop in ST Low
 (the host build and sdltt headless: 99-100% of real time, the emulation
