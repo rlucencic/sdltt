@@ -231,8 +231,23 @@ static void resolution_changed(int rez)
 static void every_second(void)
 {
     int8_t rez = s_desktop_rez;
+    bool save = false;
     if (rez >= 0 && rez != settings.resolution) {
         settings.resolution = rez;
+        save = true;
+    }
+    /* The MC146818's NVRAM and clock kept when the TT changes them */
+    uint8_t nvram[ST_TT_NVRAM_SIZE];
+    st_tt_nvram_get(nvram);
+    int64_t offset = st_tt_clock_offset();
+    if (!settings.nvram_valid || memcmp(nvram, settings.nvram, sizeof(nvram)) != 0 ||
+        offset != settings.clock_offset) {
+        memcpy(settings.nvram, nvram, sizeof(nvram));
+        settings.nvram_valid = true;
+        settings.clock_offset = offset;
+        save = true;
+    }
+    if (save) {
         settings_save();
     }
     uint64_t total, free_bytes;
@@ -301,6 +316,11 @@ static bool start(void)
     bool ok =s_cfg.ram != NULL && s_cfg.rom != NULL && st_init(&s_cfg);
     if (ok) {
         s_tos_version = tos.version;
+        /* The clock and its NVRAM as the last run left them (its battery) */
+        if (settings.nvram_valid) {
+            st_tt_nvram_set(settings.nvram);
+        }
+        st_tt_set_clock_offset(settings.clock_offset);
     }
     tos_rom_unmap(&tos);    /* st_init copied it */
     s_cfg.tos = NULL;

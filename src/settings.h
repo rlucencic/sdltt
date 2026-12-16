@@ -1,5 +1,6 @@
 #pragma once
 
+#include <stdbool.h>
 #include <stdint.h>
 
 /* The machine: the TT030 now, the Falcon030 later (sdltt's TODO.md) */
@@ -20,6 +21,12 @@ typedef struct {
     uint16_t tt_ram_mb;     /* 0, 4, 16, 64 */
     int8_t resolution;      /* last desktop resolution, -1 none (the ST's 0-2; the TT's later) */
     uint8_t floppy;         /* floppy timing: SETTINGS_FLOPPY_FAST, _AUTO, _REAL */
+    /* The MC146818 across runs: its NVRAM (registers 14-63, TOS 3's
+     * settings) and how far its clock is from the host's
+     */
+    uint8_t nvram[50];
+    bool nvram_valid;       /* (none kept yet: the chip's power-on contents) */
+    int64_t clock_offset;   /* seconds */
 } settings_t;
 
 enum { SETTINGS_FLOPPY_FAST, SETTINGS_FLOPPY_AUTO, SETTINGS_FLOPPY_REAL };

@@ -46,6 +46,8 @@ void settings_load(void)
     settings.tt_ram_mb = 4;
     settings.resolution = -1;
     settings.floppy = SETTINGS_FLOPPY_AUTO;
+    settings.nvram_valid = false;
+    settings.clock_offset = 0;
 
     nvs_handle_t h;
     if (nvs_open(NAMESPACE, NVS_READONLY, &h) != ESP_OK) {
@@ -75,6 +77,12 @@ void settings_load(void)
     if (nvs_get_u8(h, "floppy", &u8) == ESP_OK && u8 <= SETTINGS_FLOPPY_REAL) {
         settings.floppy = u8;
     }
+    size_t len = sizeof(settings.nvram);
+    settings.nvram_valid = nvs_get_blob(h, "nvram", settings.nvram, &len) == ESP_OK && len == sizeof(settings.nvram);
+    int64_t i64;
+    if (nvs_get_i64(h, "clock_offset", &i64) == ESP_OK) {
+        settings.clock_offset = i64;
+    }
     nvs_close(h);
 }
 
@@ -91,6 +99,10 @@ void settings_save(void)
     nvs_set_u16(h, "tt_ram_mb", settings.tt_ram_mb);
     nvs_set_i8(h, "rez", settings.resolution);
     nvs_set_u8(h, "floppy", settings.floppy);
+    if (settings.nvram_valid) {
+        nvs_set_blob(h, "nvram", settings.nvram, sizeof(settings.nvram));
+    }
+    nvs_set_i64(h, "clock_offset", settings.clock_offset);
     nvs_commit(h);
     nvs_close(h);
 }

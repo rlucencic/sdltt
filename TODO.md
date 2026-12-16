@@ -13,15 +13,13 @@ filtered when shrunk into the window (sdlemu's `emu_screen_t.smooth`), the 68030
 3.06 (512 KB) with its patches (no ROM CRC check, no spin-up wait, every
 resolution in Set Preferences), the TT shifter's six modes and 256-colour
 palette with a multisync monitor (the mono-detect line follows the mode),
-the TT-MFP (mfp.c compiled again), the MC146818 (the host's time, NVRAM in
-memory), the SCU, the configuration switches, register-level SCC and SCC
+the TT-MFP (mfp.c compiled again), the MC146818 (2026-12-17: settable,
+update in progress, its interrupts, the NVRAM and the clock kept across
+runs in the settings; the machine's wall clock), the SCU, the configuration switches, register-level SCC and SCC
 DMA.
 
 Next:
 
-- The MC146818 as esp32pc's `rtc.c` has it (the user: "RTC may also be
-  implemented"): settable time, update-in-progress, the periodic interrupt,
-  the NVRAM kept in the settings file across runs.
 - The SCC on esp32emu's `z8530` (its interrupts at level 5), serial ports.
 - The TT's video timing (the frame loop is the STE's 50/60 Hz now), Timer B
   and the video counter in the TT's modes, line keys for the presenter.
