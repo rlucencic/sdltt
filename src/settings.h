@@ -17,8 +17,8 @@ enum { TOS_306, TOS_306_DE, TOS_IMAGES };
 typedef struct {
     uint8_t model;          /* SETTINGS_MODEL_* */
     uint8_t tos;            /* TOS_* */
-    uint16_t st_ram_kb;     /* 2048 or 4096 */
-    uint16_t tt_ram_mb;     /* 0, 4, 16, 64 */
+    uint16_t st_ram_kb;     /* 2048, 4096, 8192 or 10240 */
+    uint16_t tt_ram_mb;     /* 0, 4, 16, 64, 128, 256 */
     int8_t resolution;      /* last desktop resolution, -1 none (the ST's 0-2; the TT's later) */
     uint8_t floppy;         /* floppy timing: SETTINGS_FLOPPY_FAST, _AUTO, _REAL */
     /* The MC146818 across runs: its NVRAM (registers 14-63, TOS 3's

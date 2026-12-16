@@ -61,9 +61,9 @@ static bool space_at(const char *path, uint64_t *total, uint64_t *free_bytes)
     return true;
 }
 
-/* ---- Memory: the TT's ST-RAM (up to 4 MB for now), TT-RAM, the ROM copy ---- */
+/* ---- Memory: the TT's ST-RAM (up to 10 MB), TT-RAM (up to 256 MB), the ROM copy ---- */
 
-static uint16_t s_ram_limit_kb = 4096;     /* the most ST-RAM */
+static uint16_t s_ram_limit_kb = 10240;    /* the most ST-RAM */
 
 /* ST-RAM to use: the setting, or less if that doesn't fit */
 static uint32_t ram_wanted(void)
@@ -582,8 +582,8 @@ static void gamepad(int pad, const emu_pad_t *p)
 enum { CHOICE_MODEL, CHOICE_TOS, CHOICE_ST_RAM, CHOICE_TT_RAM };
 
 static const char *const tos_names[] = { "TOS 3.06\nUK", "TOS 3.06\nGerman", "" };
-static const char *const st_ram_names[] = { "2 MB", "4 MB", "" };
-static const char *const tt_ram_names[] = { "None", "4 MB", "16 MB", "64 MB", "" };
+static const char *const st_ram_names[] = { "2 MB", "4 MB", "8 MB", "10 MB", "" };
+static const char *const tt_ram_names[] = { "None", "4 MB", "16 MB", "64 MB", "128 MB", "256 MB", "" };
 
 static int model_get(void)
 {
@@ -890,7 +890,9 @@ static void status_rows(emu_json_t *j)
     static const char *const banks[4] = { "128 KB", "512 KB", "2 MB", "?" };
     static const uint32_t bank_kb[4] = { 128, 512, 2048, 0 };
     unsigned bank0 = (s.mmu_config >> 2) & 3, bank1 = s.mmu_config & 3;
-    if (ram_kb <= bank_kb[bank0]) {
+    if (ram_kb > 4096) {
+        n = snprintf(text, sizeof(text), "%u MB of ST-RAM", ram_kb / 1024);   /* (past the ST's banks) */
+    } else if (ram_kb <= bank_kb[bank0]) {
         n = snprintf(text, sizeof(text), "MMU $%02X: one %s bank", s.mmu_config, banks[bank0]);
     } else if (bank0 == bank1) {
         n = snprintf(text, sizeof(text), "MMU $%02X: two %s banks", s.mmu_config, banks[bank0]);

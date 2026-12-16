@@ -9,12 +9,11 @@ static const char *TAG = "settings";
 
 settings_t settings;
 
-/* ST-RAM as the TT came with it (2 MB) or as most were expanded (4 MB; the
- * core's ST-RAM ends at 4 MB for now: the TT's 8 and 10 MB later), TT-RAM
- * none to 64 MB (the TT took up to 256)
+/* ST-RAM as the TT came with it (2 MB), as most were expanded (4 MB) or up
+ * to its 10 MB; TT-RAM none to the 256 MB the TT took
  */
-static const uint16_t st_ram[] = { 2048, 4096 };
-static const uint16_t tt_ram[] = { 0, 4, 16, 64 };
+static const uint16_t st_ram[] = { 2048, 4096, 8192, 10240 };
+static const uint16_t tt_ram[] = { 0, 4, 16, 64, 128, 256 };
 
 const uint16_t *settings_st_ram(int *n)
 {
