@@ -1,0 +1,54 @@
+# sdltt: the Atari TT (and later the Falcon) on Linux and macOS through SDL 3
+
+The user's request (2026-12-16): the TT and the Falcon in one emulator of
+their own, sdltt (not sdlste: its 68000 is built cycle-exact, Musashi's CPU
+type is fixed when it's compiled), the machine in esp32ste's core behind a
+flag. The core is `../esp32ste/components/atari_st` built with `ST_TT`
+(its `tt.c`, `tt_mfp.c` and the TT's parts of the rest; esp32ste's
+CLAUDE.md, "The TT"), the 68030 with its MMU and the FPU esp32emu's
+Musashi (`M68K_68030`, as sdlmac3's), the runtime sdlemu's (`../sdlemu`,
+its CLAUDE.md: the workflow, the Pi, the lessons). This project is the
+glue: `src/` began as a copy of sdlste's.
+
+## Layout
+
+| Path | What |
+|---|---|
+| `src/main.c` | The TT as an `emu_machine_t`: ST-RAM (2 or 4 MB) and TT-RAM (none, 4, 16 or 64 MB) allocated, TOS 3.06 from `tt/roms`, `st_init()` with `ST_MODEL_TT`, every resolution offered (`any_resolution`: TOS 3.06's patches), the data folder as C: and booting from it, the floppy and ACSI images in its `tt/`, the setup screen's rows (Model, System, ST-RAM, TT-RAM, Floppy), the TT's own modes 4:3 in the window (`screen_mode()`), the web page's card (System, ROM, Memory, Free RAM over both RAMs, Screen by the TT mode, Sound, Interrupts, Keyboard, IKBD, Disks), the console's `R <tos> <ST-RAM KB> <TT-RAM MB>` |
+| `src/settings.c` | Section `tt`: `model` (0 the TT030), `tos` (0 3.06 UK, 1 3.06 German), `st_ram_kb`, `tt_ram_mb`, `rez`, `floppy` |
+| `src/tos_rom.c` | `tt/roms/tos306.img`, `tos306de.img` through `emu_rom_read()` (512 KB at $E00000; 192 and 256 KB images too) |
+| `TODO.md` | The TT's missing pieces, then the Falcon |
+
+## The ROMs
+
+TOSEC's "Atari ST - Operating Systems - [IMG]" set (the user's Drive,
+Development/Emulators/ATARIST; unpacked into
+`~/Development/ste-dl/2026-12-16/tos/` on the Mac and the Linux PC, not in
+git): TOS 3.06 UK and German (no US image in the set) as
+`~/sdlemu/tt/roms/tos306.img` and `tos306de.img`; the Falcon's 4.02 and
+4.04 already there as `tos402.img`, `tos404.img` for later.
+
+## Build, run, check
+
+```sh
+cmake -S . -B build -G Ninja && cmake --build build
+build/sdltt                 # the setup screen first; -S straight in
+```
+
+The machine's own checks run in esp32ste's host build: `make -C
+../esp32ste/components/atari_st/host tt`, then `build-tt/tt_host
+~/sdlemu/tt/roms/tos306.img <frames> out.ppm <ST-RAM KB>` (`ST_TTRAM=<MB>`,
+4 unset; every `ST_*` option of st_host, `ST_ANYRES=1` for the resolution
+patches). Headless here: `SDL_VIDEO_DRIVER=offscreen`, `XDG_CONFIG_HOME` a
+scratch folder (the settings file is otherwise the user's), the console on
+its own port (`-p`).
+
+Checked (2026-12-16, the Mac): TOS 3.06 boots to its desktop in ST Low
+(the host build and sdltt headless: 99-100% of real time, the emulation
+22-23% of a core), memory test 4096 KB ST-RAM and 4096 KB TT-RAM, the
+folder drive as C:; every resolution chosen in Set Preferences and shown
+(the host's scripted mouse): ST Low, ST Medium, ST High, TT Low (8 planes),
+TT Medium, TT High (1280 x 960), and back from TT High to TT Medium. Not
+yet: sdltt in a window by hand, sound heard, the Pi and the Linux PC,
+programs from C: or floppies, the TT's video timing (the frame loop is the
+STE's).
