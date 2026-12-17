@@ -63,7 +63,9 @@ GCC alone warned about the SCC acknowledge's signedness, fixed); headless
 with scratch settings and data (`XDG_CONFIG_HOME`, `-d`) to the desktop
 at 100%, 60 frames a second, the emulation 10% of a core on the Linux PC
 (x86-64) and 21% on the Pi 5 (53.5 C), the same picture as the Mac's, `q`
-ending it.
+ending it. Again after the memories' timing and the 68882's times (the
+same day): built with no warnings on both, 100%, the emulation 4% of a core
+on the Linux PC and 9% on the Pi (the waits cost no host time).
 
 Checked (2026-12-17): the TT's own video timing (esp32ste's CLAUDE.md):
 sdltt headless at 100%, 60.0 frames a second, the emulation 25% of a
