@@ -92,9 +92,11 @@ The user's request (2026-12-17): "continue 1 to 8", with their software
    silence), MIDI on TCP 2334 (the TT and the Falcon), nothing on the
    DSP's port connector or the external input. Left: the handshake from
    the DSP's transmit to DMA record.
-4. Speed details: Float Math with the 68882 (1.42 of the FALCON30 set's,
-   whose FPU looks faster than a 16 MHz one), the Videl's own bus time
-   against the CPU (the fit takes it in on average).
+4. Speed details (2026-12-17, done): the Videl's share of the bus in each
+   video mode (fitted to CoreMark on a real Falcon: 6.49 in ST High, 5.38
+   in true colour; here 6.50 and 5.38 on VGA). Left: Float Math with the
+   68882 (1.42 of the FALCON30 set's; the socket's documented 16 MHz is
+   ours, so not fitted).
 5. The TT's Timer B in ST Low: each of a line's two scan lines counted
    (400 a frame), a real TT's count unchecked, as is TT High's 71 Hz.
 6. The TT's SCC DMA (registers only).

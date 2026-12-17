@@ -147,3 +147,8 @@ sound system and MIDI): MIDI through port 2334 both ways on both models
 (sdltt headless, an AUTO probe through TOS's BIOS device 3, a client on
 the port); NoCrew's MP2 player through the DMA handshake and the YM
 through the ADC in the host build.
+
+Checked (2026-12-17): the Videl's share of the bus (esp32ste's CLAUDE.md,
+"The memory timing"): CoreMark 1.0 in the host by script in six modes,
+against a real Falcon's ST High and true colour results; sdltt's Falcon
+headless at 100%, the emulation 10% of a core.

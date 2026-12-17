@@ -37,7 +37,9 @@ window, sound, setup screen, web page and console are
   the blitter, the SCC's Modem and LAN ports (2331, 2332); no FPU, as a
   stock Falcon, or a 68882 in its socket (the FPU row).
 - A real Falcon's speed: its memory's wait states and the blitter's 16
-  MHz, fitted to GEMBench's results from a real Falcon.
+  MHz, fitted to GEMBench's results from a real Falcon; the Videl's share
+  of the bus in each video mode, fitted to CoreMark's (true colour costs
+  the CPU 17%, as on the real one).
 - Falcon software: 47 demos, games, trackers and system checks tried;
   most run, DSP demos among them (TODO.md lists those that don't yet).
 
