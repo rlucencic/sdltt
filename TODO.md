@@ -121,12 +121,12 @@ The user's request: "continue with the failing Falcon programs, TT
 software and FreeMiNT", tested on the Mac (the host build, sdltt), not
 the boards or the Pi.
 
-1. The failing Falcon programs (2026-12-17, done for three): the folder
-   drive's Fseek past a file's end, its Fread counts, 8.3 names as TOS
-   parses them, the Falcon's colours line by line: Graoumf Tracker,
-   Super Bomber Man and Obsession run. Left: Eko System and Gloop's last
-   object, both a 68030/DSP exchange interleaved with an interrupt
-   routine's (esp32ste's CLAUDE.md has what was found).
+1. The failing Falcon programs (2026-12-17, done): the folder drive's
+   Fseek past a file's end, its Fread counts, 8.3 names as TOS parses
+   them, the Falcon's colours line by line: Graoumf Tracker, Super
+   Bomber Man and Obsession run; then Eko System and Gloop's last object
+   (esp32emu's DSP core: a two-word JSR at a DO loop's LA-1 stacks the
+   loop's start).
 2. TT software (2026-12-17, done): 22 GEM applications and checkers from
    the TCE CD on the TT (TOS 3.06, TT Medium): all start; no fault of
    ours found. No TT-only set in TOSEC; games and demos not surveyed.
