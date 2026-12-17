@@ -22,7 +22,7 @@ glue: `src/` began as a copy of sdlste's.
 ## The ROMs
 
 TOSEC's "Atari ST - Operating Systems - [IMG]" set (the user's Drive,
-Development/Emulators/ATARIST; unpacked into
+Development/Emulators/ATARI_ST_STE_TT; unpacked into
 `~/Development/ste-dl/2026-12-16/tos/` on the Mac and the Linux PC, not in
 git): TOS 3.06 UK (no US image in the set) as
 `~/sdlemu/tt/roms/tos306.img` (the German one, `tos306de.img`, no longer
