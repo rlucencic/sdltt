@@ -109,8 +109,8 @@ The user's request (2026-12-17): "continue 1 to 8", with their software
 7. A VME card (2026-12-17, done): Riebl's VME LAN card (an Am7990 LANCE,
    esp32emu's, from esp32sun) at FreeMiNT's addresses, on usernet in
    sdltt; FreeMiNT 1.18's RIEBLTT.XIF finds it (FreeMiNT runs on the TT
-   since Musashi's line 1111 fix for coprocessors 2-7). Left: MiNTnet's
-   tools over it (ifconfig, ping), STinG.
+   since Musashi's line 1111 fix for coprocessors 2-7). MiNT-Net's tools
+   over it work since the second list (item 3). Left: STinG.
 8. The macOS mouse fix (sdlemu 743fc1b) tried on another machine.
 
 Later: the YM's level against DMA's on a real Falcon.
@@ -133,6 +133,24 @@ the boards or the Pi.
 3. FreeMiNT with XaAES (2026-12-17, done): FreeMiNT 1.18 on an AHDI disk
    boots to XaAES on the TT (SCSI 0) and the Falcon (IDE 0); the TT's
    SCSI DMA kept a transfer's tail in its residue for it (AHDI's merge
-   broke FreeMiNT's code). Left: a desktop program under XaAES (TeraDesk
-   isn't in the release), MiNTnet's tools over the TT's LAN card.
+   broke FreeMiNT's code). Then (the same day) the FreeMiNT 1.19 bootable
+   snapshot on the TT: TeraDesk under XaAES (with 16 MB of TT-RAM; with 4
+   MB it doesn't start, in Hatari either), and MiNT-Net over the LAN card:
+   ifconfig, route, and ping answered by usernet's gateway. Its SCC
+   driver needed the BRG's zero count (esp32emu's z8530), and a process
+   that had used the FPU broke the kernel (Musashi's FMOVEM read a
+   displacement word for each control register: patch 0035).
 
+## Setup page (the user's request, 2026-12-17)
+
+1. The FPU row: the TT a choice of a 68881 or a 68882 (a 68882 only
+   now, "built in"), the Falcon None, a 68881 or a 68882 (None or a 68882
+   now). The core has both chips (Musashi's `m68k_set_fpu()` 1 or 2: FSAVE
+   frames and instruction times differ); `st_config_t.falcon_fpu` becomes
+   an FPU type for both models, and the saved `falcon_fpu` (0/1) reads as
+   None or a 68882.
+2. No German TOS: the TT's System row TOS 3.06 (UK) alone; its image
+   (`tos306de`) dropped from the choices and the ROM list.
+3. TOS choices sorted by version, lowest first: the Falcon's 4.02 before
+   4.04 (the setup page's rows and the ROM list alike; the saved choice
+   kept by the version it names, not its place).
