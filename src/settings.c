@@ -166,7 +166,8 @@ void settings_load(void)
     } else if (nvs_get_u8(h, "falcon_fpu", &u8) == ESP_OK && u8 <= 1) {
         settings.falcon_fpu = u8 ? SETTINGS_FPU_68882 : SETTINGS_FPU_NONE;
     }
-    if (nvs_get_i8(h, "rez", &i8) == ESP_OK && i8 >= -1 && i8 <= 2) {
+    /* (Getrez's: the ST's 0-2, the TT's 4 TT Medium, 6 TT High, 7 TT Low) */
+    if (nvs_get_i8(h, "rez", &i8) == ESP_OK && ((i8 >= -1 && i8 <= 2) || i8 == 4 || i8 == 6 || i8 == 7)) {
         settings.resolution = i8;
     }
     if (nvs_get_u8(h, "floppy", &u8) == ESP_OK && u8 <= SETTINGS_FLOPPY_REAL) {

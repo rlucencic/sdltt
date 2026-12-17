@@ -34,7 +34,7 @@ typedef struct {
     uint8_t monitor;        /* the Falcon's: SETTINGS_MONITOR_* */
     uint8_t tt_fpu;         /* the TT's: SETTINGS_FPU_68881 or _68882 */
     uint8_t falcon_fpu;     /* the Falcon's socket: SETTINGS_FPU_* (none: a stock one's) */
-    int8_t resolution;      /* last desktop resolution, -1 none (the ST's 0-2; the TT's later) */
+    int8_t resolution;      /* last desktop resolution, -1 none (Getrez's: 0-2, the TT's 4, 6, 7) */
     uint8_t floppy;         /* floppy timing: SETTINGS_FLOPPY_FAST, _AUTO, _REAL */
     /* The MC146818 across runs, each machine's own: its NVRAM (registers
      * 14-63, TOS 3's and 4's settings) and how far its clock is from the
