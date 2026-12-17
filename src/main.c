@@ -264,19 +264,22 @@ static void every_second(void)
 /* ---- The CPU's speed: the TT's 68030 at 32 MHz (the core's, 4 x an STE's) ---- */
 #define ST_MHZ(speed)   (8.021247f * (speed) / ST_CPU_SPEED_8MHZ)     /* (a PAL STE's 32.084988 MHz / 4) */
 
-/* ---- The SCC's lines as TCP ports on 127.0.0.1 ----
+/* ---- The TT's four serial lines as TCP ports on 127.0.0.1 ----
  *
- * Modem 2 (SCC B) on 2331, Serial 2 (SCC A) on 2332: one client each (nc,
- * telnet, a terminal program); what the TT sends goes to it, what it sends
- * is queued for the TT's receiver. Polled on the emulation task before each
- * frame (the core's tx callback comes on that task too).
+ * Modem 1 (the ST-MFP's USART) on 2330, Modem 2 (SCC B) on 2331, Serial 2
+ * (SCC A) on 2332, Serial 1 (the TT-MFP's USART) on 2333: one client each
+ * (nc, telnet, a terminal program); what the TT sends goes to it, what it
+ * sends is queued for the TT's receiver. Modem 1's DCD and CTS are on while
+ * a client is connected. Polled on the emulation task before each frame
+ * (the core's tx callbacks come on that task too).
  */
-enum { SERIAL_LINES = 2 };
-static const struct { int channel, port; const char *name; } s_lines[SERIAL_LINES] = {
-    { 1, 2331, "Modem 2 (SCC B)" }, { 0, 2332, "Serial 2 (SCC A)" },
+enum { SERIAL_LINES = 4 };
+static const struct { bool mfp; int channel, port; const char *name; } s_lines[SERIAL_LINES] = {
+    { true, 0, 2330, "Modem 1 (MFP)" }, { false, 1, 2331, "Modem 2 (SCC B)" },
+    { false, 0, 2332, "Serial 2 (SCC A)" }, { true, 1, 2333, "Serial 1 (TT-MFP)" },
 };
-static int s_listen[SERIAL_LINES] = { -1, -1 }, s_client[SERIAL_LINES] = { -1, -1 };
-static uint8_t s_pending[SERIAL_LINES][256];    /* received, not yet taken by the SCC */
+static int s_listen[SERIAL_LINES] = { -1, -1, -1, -1 }, s_client[SERIAL_LINES] = { -1, -1, -1, -1 };
+static uint8_t s_pending[SERIAL_LINES][256];    /* received, not yet taken by the TT */
 static int s_pending_n[SERIAL_LINES];
 
 static void serial_open(void)
@@ -305,13 +308,28 @@ static void serial_open(void)
     }
 }
 
-static void serial_out(int channel, uint8_t byte)
+static void line_out(bool mfp, int channel, uint8_t byte)
 {
     for (int i = 0; i < SERIAL_LINES; i++) {
-        if (s_lines[i].channel == channel && s_client[i] >= 0) {
+        if (s_lines[i].mfp == mfp && s_lines[i].channel == channel && s_client[i] >= 0) {
             (void)send(s_client[i], &byte, 1, 0);   /* (a full socket drops it: a line has no flow control here) */
         }
     }
+}
+
+static void serial_out(int channel, uint8_t byte)
+{
+    line_out(false, channel, byte);
+}
+
+static void mfp_out(int line, uint8_t byte)
+{
+    line_out(true, line, byte);
+}
+
+static bool line_in(int i, uint8_t byte)
+{
+    return s_lines[i].mfp ? st_tt_mfp_receive(s_lines[i].channel, byte) : st_tt_scc_receive(s_lines[i].channel, byte);
 }
 
 static void serial_poll(void)
@@ -343,12 +361,13 @@ static void serial_poll(void)
             }
         }
         int k = 0;
-        while (k < s_pending_n[i] && st_tt_scc_receive(s_lines[i].channel, s_pending[i][k])) {
+        while (k < s_pending_n[i] && line_in(i, s_pending[i][k])) {
             k++;
         }
         memmove(s_pending[i], s_pending[i] + k, s_pending_n[i] - k);
         s_pending_n[i] -= k;
     }
+    st_tt_modem1_carrier(s_client[0] >= 0);     /* (each frame: a reset puts the MFP's lines back) */
 }
 
 /* The emulation task sets the floppy's timing before each frame: the
@@ -415,6 +434,7 @@ static bool start(void)
         }
         st_tt_set_clock_offset(settings.clock_offset);
         st_tt_scc_tx(serial_out);
+        st_tt_mfp_tx(mfp_out);
     }
     tos_rom_unmap(&tos);    /* st_init copied it */
     s_cfg.tos = NULL;

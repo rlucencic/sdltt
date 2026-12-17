@@ -14,7 +14,7 @@ glue: `src/` began as a copy of sdlste's.
 
 | Path | What |
 |---|---|
-| `src/main.c` | The TT as an `emu_machine_t`: ST-RAM (2, 4, 8 or 10 MB) and TT-RAM (none, 4, 16, 64, 128 or 256 MB) allocated, TOS 3.06 from `tt/roms`, `st_init()` with `ST_MODEL_TT`, every resolution offered (`any_resolution`: TOS 3.06's patches), the data folder as C: and booting from it, the floppy and ACSI images in its `tt/`, the setup screen's rows (Model, System, ST-RAM, TT-RAM, Floppy), the drives A:, B:, ACSI 0, SCSI 0, SCSI 1 (sdlemu's five; new hard disks with AHDI 6.061 from `tt/roms/ahdi.img` or an AHDI.IMG, for either bus), the TT's own modes 4:3 in the window (`screen_mode()`; TT High filtered there: sdlemu's `smooth`), the web page's card (System, ROM, Memory, Free RAM over both RAMs, Screen by the TT mode, Palette (the mode's colours: TT Low's 256 as narrow swatches), Sound, Interrupts, Keyboard, IKBD, Disks), the console's `R <tos> <ST-RAM KB> <TT-RAM MB>`; the SCC's lines as TCP ports on 127.0.0.1 (`serial_poll()` before each frame): Modem 2 (SCC B) on 2331, Serial 2 (SCC A) on 2332, one client each, the web page's Serial row |
+| `src/main.c` | The TT as an `emu_machine_t`: ST-RAM (2, 4, 8 or 10 MB) and TT-RAM (none, 4, 16, 64, 128 or 256 MB) allocated, TOS 3.06 from `tt/roms`, `st_init()` with `ST_MODEL_TT`, every resolution offered (`any_resolution`: TOS 3.06's patches), the data folder as C: and booting from it, the floppy and ACSI images in its `tt/`, the setup screen's rows (Model, System, ST-RAM, TT-RAM, Floppy), the drives A:, B:, ACSI 0, SCSI 0, SCSI 1 (sdlemu's five; new hard disks with AHDI 6.061 from `tt/roms/ahdi.img` or an AHDI.IMG, for either bus), the TT's own modes 4:3 in the window (`screen_mode()`; TT High filtered there: sdlemu's `smooth`), the web page's card (System, ROM, Memory, Free RAM over both RAMs, Screen by the TT mode, Palette (the mode's colours: TT Low's 256 as narrow swatches), Sound, Interrupts, Keyboard, IKBD, Disks), the console's `R <tos> <ST-RAM KB> <TT-RAM MB>`; the TT's four serial lines as TCP ports on 127.0.0.1 (`serial_poll()` before each frame): Modem 1 (the ST-MFP's USART) on 2330, Modem 2 (SCC B) on 2331, Serial 2 (SCC A) on 2332, Serial 1 (the TT-MFP's USART) on 2333 (the SCC's two first, 2026-12-17, the MFPs' after: their ports added around them), one client each, Modem 1's DCD and CTS on while connected (`st_tt_modem1_carrier()`), the web page's Serial row |
 | `src/settings.c` | Section `tt`: `model` (0 the TT030), `tos` (0 3.06 UK, 1 3.06 German), `st_ram_kb`, `tt_ram_mb`, `rez`, `floppy`, `nvram` (the MC146818's registers 14-63, hex) and `clock_offset` (seconds from the host's clock): the clock's battery, given back after `st_init()`, saved by `every_second()` when the TT changes them |
 | `src/tos_rom.c` | `tt/roms/tos306.img`, `tos306de.img` through `emu_rom_read()` (512 KB at $E00000; 192 and 256 KB images too) |
 | `TODO.md` | The TT's missing pieces, then the Falcon |
@@ -68,3 +68,9 @@ ending it.
 Checked (2026-12-17): the TT's own video timing (esp32ste's CLAUDE.md):
 sdltt headless at 100%, 60.0 frames a second, the emulation 25% of a
 core; only changed lines redrawn (line keys).
+
+Checked (2026-12-17): Modem 1 and Serial 1 (esp32ste's CLAUDE.md, "the
+MFPs' USARTs"): sdltt headless with an AUTO probe on the data folder, two
+clients on 2330 and 2333: "Hi" came out of Modem 1 and "S1" out of Serial
+1, "m1" and "s1" sent back reached the probe through TOS's BIOS (devices 6
+and 8); the web page's Serial row showed both connected.

@@ -17,7 +17,8 @@ the TT-MFP (mfp.c compiled again), the MC146818 (2026-12-17: settable,
 update in progress, its interrupts, the NVRAM and the clock kept across
 runs in the settings; the machine's wall clock), the SCC (2026-12-17:
 esp32emu's Z8530 at level 5, Modem 2 and Serial 2 as TCP ports 2331 and
-2332), ST-RAM up to 10 MB and TT-RAM up to 256 MB (2026-12-17), the 68882's FSAVE frames and the web page's Palette row (2026-12-17; TOS 3.06's _FPU cookie says "68881 or 68882" on any), the TT's video timing (2026-12-17: 31.5 kHz lines, ~60 Hz frames,
+2332), Modem 1 and Serial 1 (2026-12-17: both MFPs' USARTs, TCP ports 2330
+and 2333), ST-RAM up to 10 MB and TT-RAM up to 256 MB (2026-12-17), the 68882's FSAVE frames and the web page's Palette row (2026-12-17; TOS 3.06's _FPU cookie says "68881 or 68882" on any), the TT's video timing (2026-12-17: 31.5 kHz lines, ~60 Hz frames,
 TT High 71 Hz; Timer B, the VBL and the video counter on them; line keys,
 only changed lines redrawn), the SCU, the configuration switches, SCC DMA
 (registers).
@@ -26,8 +27,7 @@ Next:
 
 - Timer B in ST Low counts each of a line's two scan lines (400 a frame):
   a real TT's count there unchecked, as is TT High's 71 Hz.
-- Modem 1 and Serial 1 (the MFPs' USARTs: the ST core's stub), the SCC's
-  DMA (registers only).
+- The SCC's DMA (registers only).
 - The caches' timing (CACR); a VME card (its spaces bus errors now).
 
 ## The Falcon

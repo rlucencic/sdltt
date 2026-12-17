@@ -19,8 +19,8 @@ window, sound, setup screen, web page and console are
   black and white).
 - The data folder as hard disk C:, floppy images in A: and B:, ACSI and
   SCSI hard disk images.
-- The serial ports Modem 2 and Serial 2 as TCP ports 2331 and 2332 on
-  127.0.0.1 (`nc 127.0.0.1 2331`).
+- All four serial ports as TCP ports on 127.0.0.1: Modem 1 on 2330, Modem 2
+  on 2331, Serial 2 on 2332, Serial 1 on 2333 (`nc 127.0.0.1 2330`).
 
 Not yet: the Falcon (`TODO.md`).
 
