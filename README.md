@@ -27,10 +27,12 @@ window, sound, setup screen, web page and console are
   14 MB, TOS 4.04 or 4.02 to its desktop, on a VGA, RGB, TV or SM124
   monitor (the Monitor row). The Videl's modes all shown: 2, 4, 16 and 256
   colours and true colour, 320 or 640 wide, interlace, line doubling,
-  overscan, the ST-compatible modes; the blitter, the SCC's Modem and LAN
-  ports (2331, 2332).
+  overscan, the ST-compatible modes; the DSP56001 (TOS's DSP calls, its
+  bootstrap, its interrupts); the blitter, the SCC's Modem and LAN ports
+  (2331, 2332).
 
-Not yet on the Falcon: the DSP, its sound system, IDE and SCSI (`TODO.md`).
+Not yet on the Falcon: its sound system (and so the DSP's audio), IDE
+and SCSI (`TODO.md`).
 
 ## Building
 

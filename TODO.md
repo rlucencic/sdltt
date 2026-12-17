@@ -50,13 +50,14 @@ Done (esp32ste's core, `ST_MODEL_FALCON`, its CLAUDE.md "The Falcon"):
    monitor (VGA, RGB, TV, SM124), the NVRAM's boot mode, the blitter, the
    SCC and the RTC from the TT's code; the Model and Monitor rows, the
    Falcon's own TOS, ST-RAM and NVRAM settings, its web page card.
+2. The DSP56001 (2026-12-17, esp32emu's `dsp56k`): the host interface at
+   $FFA200, its interrupt at level 6 through IVR, reset by the YM's port A
+   bit 4, 32K words (X: the upper 16K, Y: the lower, P: all), run beside
+   the 68030 at 32 MHz; TOS's Dsp_ExecBoot, Dsp_DoBlock and Dsp_IOStream
+   checked.
 
 Next:
 
-2. The DSP56001 (esp32emu's `dsp56k`): the host interface at $FFA200, its
-   interrupt at level 6 through IVR, reset by the YM's port A bit 4, 32K
-   words (X: the upper 16K, Y: the lower, P: all), run beside the 68030
-   (32 MHz: 16 MIPS at most).
 3. The sound system: the matrix ($FF8930-$FF8943), DMA play and record
    (8 and 16 bits, up to 4 stereo tracks, the 25.175 MHz clock's
    dividers), the DSP's SSI, the CODEC; GPIP 7 (SNDINT) and Timer A;

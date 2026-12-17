@@ -96,3 +96,8 @@ the desktop at 100%, 59.8 frames a second, the emulation 13% of a core;
 the setup screen's rows following the Model row both ways (a window
 screenshot each), the web page's Falcon rows; the TT from the same build
 to its desktop at 100% as before.
+
+Checked (2026-12-17): the Falcon's DSP56001 (esp32ste's CLAUDE.md): sdltt
+headless with an AUTO probe on the data folder: TOS 4.04's Dsp_ExecBoot,
+Dsp_DoBlock and Dsp_IOStream all right; 100%, the emulation 12% of a
+core. sdltt links esp32emu's `dsp56k` (`sdlemu_add_cores()`).
