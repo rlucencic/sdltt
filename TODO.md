@@ -86,8 +86,12 @@ The user's request (2026-12-17): "continue 1 to 8", with their software
    change), Super Bomber Man (calls into TOS's data), Graoumf Tracker
    ("Error 026"); Gloop's last 3D object not drawn. TT programs and
    TOSEC's Falcon floppies not run yet.
-3. The sound system's gaps: the handshake modes, the microphone, the YM
-   into the DSP and DMA record, MIDI, the DSP's port connector.
+3. The sound system's gaps (2026-12-17, done): the handshake from DMA play
+   to the DSP (NoCrew's MP2 player plays), the ADC as a source (the YM to
+   DMA record, the DSP and the DAC through the matrix; the microphone
+   silence), MIDI on TCP 2334 (the TT and the Falcon), nothing on the
+   DSP's port connector or the external input. Left: the handshake from
+   the DSP's transmit to DMA record.
 4. Speed details: Float Math with the 68882 (1.42 of the FALCON30 set's,
    whose FPU looks faster than a 16 MHz one), the Videl's own bus time
    against the CPU (the fit takes it in on average).

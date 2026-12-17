@@ -22,15 +22,17 @@ window, sound, setup screen, web page and console are
 - The data folder as hard disk C:, floppy images in A: and B: (720 KB and
   1.44 MB disks: both machines have high-density drives), ACSI and SCSI
   hard disk images.
-- All four serial ports as TCP ports on 127.0.0.1: Modem 1 on 2330, Modem 2
-  on 2331, Serial 2 on 2332, Serial 1 on 2333 (`nc 127.0.0.1 2330`).
+- All four serial ports and MIDI as TCP ports on 127.0.0.1: Modem 1 on
+  2330, Modem 2 on 2331, Serial 2 on 2332, Serial 1 on 2333, MIDI on 2334
+  (`nc 127.0.0.1 2330`).
 - A Falcon030 (the setup screen's Model row): a 68030 at 16 MHz, 1, 4 or
   14 MB, TOS 4.04 or 4.02 to its desktop, on a VGA, RGB, TV or SM124
   monitor (the Monitor row). The Videl's modes all shown: 2, 4, 16 and 256
   colours and true colour, 320 or 640 wide, interlace, line doubling,
   overscan, the ST-compatible modes; the DSP56001 (TOS's DSP calls, its
   bootstrap, its interrupts); the sound matrix (DMA play and record, the
-  DSP's serial port, the codec, up to 49 kHz 16-bit stereo); two IDE hard
+  DSP's serial port with the DMA handshake (MP2 players), the codec, the YM
+  through the ADC, up to 49 kHz 16-bit stereo); two IDE hard
   disks and a SCSI one (the same images as the TT's ACSI and SCSI ones);
   the blitter, the SCC's Modem and LAN ports (2331, 2332); no FPU, as a
   stock Falcon, or a 68882 in its socket (the FPU row).

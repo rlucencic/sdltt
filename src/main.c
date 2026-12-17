@@ -294,21 +294,24 @@ static void every_second(void)
  * core's, 4 and 2 x an STE's) ---- */
 #define ST_MHZ(speed)   (8.021247f * (speed) / ST_CPU_SPEED_8MHZ)     /* (a PAL STE's 32.084988 MHz / 4) */
 
-/* ---- The TT's four serial lines as TCP ports on 127.0.0.1 ----
+/* ---- The TT's four serial lines and MIDI as TCP ports on 127.0.0.1 ----
  *
  * Modem 1 (the ST-MFP's USART) on 2330, Modem 2 (SCC B) on 2331, Serial 2
- * (SCC A) on 2332, Serial 1 (the TT-MFP's USART) on 2333: one client each
+ * (SCC A) on 2332, Serial 1 (the TT-MFP's USART) on 2333, MIDI (the ACIA,
+ * the TT's and the Falcon's) on 2334: one client each
  * (nc, telnet, a terminal program); what the TT sends goes to it, what it
  * sends is queued for the TT's receiver. Modem 1's DCD and CTS are on while
  * a client is connected. Polled on the emulation task before each frame
  * (the core's tx callbacks come on that task too).
  */
-enum { SERIAL_LINES = 4 };
-static const struct { bool mfp; int channel, port; const char *name; } s_lines[SERIAL_LINES] = {
-    { true, 0, 2330, "Modem 1 (MFP)" }, { false, 1, 2331, "Modem 2 (SCC B)" },
-    { false, 0, 2332, "Serial 2 (SCC A)" }, { true, 1, 2333, "Serial 1 (TT-MFP)" },
+enum { SERIAL_LINES = 5 };
+enum { LINE_SCC, LINE_MFP, LINE_MIDI };
+static const struct { int kind, channel, port; const char *name; } s_lines[SERIAL_LINES] = {
+    { LINE_MFP, 0, 2330, "Modem 1 (MFP)" }, { LINE_SCC, 1, 2331, "Modem 2 (SCC B)" },
+    { LINE_SCC, 0, 2332, "Serial 2 (SCC A)" }, { LINE_MFP, 1, 2333, "Serial 1 (TT-MFP)" },
+    { LINE_MIDI, 0, 2334, "MIDI" },
 };
-static int s_listen[SERIAL_LINES] = { -1, -1, -1, -1 }, s_client[SERIAL_LINES] = { -1, -1, -1, -1 };
+static int s_listen[SERIAL_LINES] = { -1, -1, -1, -1, -1 }, s_client[SERIAL_LINES] = { -1, -1, -1, -1, -1 };
 static uint8_t s_pending[SERIAL_LINES][256];    /* received, not yet taken by the TT */
 static int s_pending_n[SERIAL_LINES];
 
@@ -338,10 +341,10 @@ static void serial_open(void)
     }
 }
 
-static void line_out(bool mfp, int channel, uint8_t byte)
+static void line_out(int kind, int channel, uint8_t byte)
 {
     for (int i = 0; i < SERIAL_LINES; i++) {
-        if (s_lines[i].mfp == mfp && s_lines[i].channel == channel && s_client[i] >= 0) {
+        if (s_lines[i].kind == kind && s_lines[i].channel == channel && s_client[i] >= 0) {
             (void)send(s_client[i], &byte, 1, 0);   /* (a full socket drops it: a line has no flow control here) */
         }
     }
@@ -349,17 +352,26 @@ static void line_out(bool mfp, int channel, uint8_t byte)
 
 static void serial_out(int channel, uint8_t byte)
 {
-    line_out(false, channel, byte);
+    line_out(LINE_SCC, channel, byte);
 }
 
 static void mfp_out(int line, uint8_t byte)
 {
-    line_out(true, line, byte);
+    line_out(LINE_MFP, line, byte);
+}
+
+static void midi_out(uint8_t byte)
+{
+    line_out(LINE_MIDI, 0, byte);
 }
 
 static bool line_in(int i, uint8_t byte)
 {
-    return s_lines[i].mfp ? st_tt_mfp_receive(s_lines[i].channel, byte) : st_tt_scc_receive(s_lines[i].channel, byte);
+    switch (s_lines[i].kind) {
+    case LINE_MFP: return st_tt_mfp_receive(s_lines[i].channel, byte);
+    case LINE_MIDI: return st_tt_midi_receive(byte);
+    default: return st_tt_scc_receive(s_lines[i].channel, byte);
+    }
 }
 
 static void serial_poll(void)
@@ -473,6 +485,7 @@ static bool start(void)
         st_tt_set_clock_offset(settings.clock_offset);
         st_tt_scc_tx(serial_out);
         st_tt_mfp_tx(mfp_out);
+        st_tt_midi_tx(midi_out);
     }
     tos_rom_unmap(&tos);    /* st_init copied it */
     s_cfg.tos = NULL;
@@ -1286,8 +1299,8 @@ sound_done:;
     for (int i = 0; i < SERIAL_LINES && n < sizeof(text); i++) {
         /* (the Falcon's ports are the SCC's: B its Modem, A its LAN; its
          * MFP's USART has no connector, its second MFP none) */
-        const char *name = !falcon() ? s_lines[i].name : s_lines[i].mfp ? NULL :
-                           s_lines[i].channel ? "Modem (SCC B)" : "LAN (SCC A)";
+        const char *name = !falcon() || s_lines[i].kind == LINE_MIDI ? s_lines[i].name :
+                           s_lines[i].kind == LINE_MFP ? NULL : s_lines[i].channel ? "Modem (SCC B)" : "LAN (SCC A)";
         if (name == NULL) {
             continue;
         }
