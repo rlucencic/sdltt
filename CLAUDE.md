@@ -53,8 +53,17 @@ Checked (2026-12-16, the Mac): TOS 3.06 boots to its desktop in ST Low
 folder drive as C:; every resolution chosen in Set Preferences and shown
 (the host's scripted mouse): ST Low, ST Medium, ST High, TT Low (8 planes),
 TT Medium, TT High (1280 x 960), and back from TT High to TT Medium. Not
-yet: sdltt in a window by hand, sound heard, the Pi and the Linux PC,
-programs from C: or floppies.
+yet: sdltt in a window by hand, sound heard, programs from C: or
+floppies.
+
+Checked (2026-12-17, the Linux PC and the Pi): cloned there (the repo is
+private: GitHub over SSH), esp32emu, esp32ste and sdlemu pulled, TOS 3.06
+copied into `~/sdlemu/tt/roms`, built with no warnings (GCC 13 and 15;
+GCC alone warned about the SCC acknowledge's signedness, fixed); headless
+with scratch settings and data (`XDG_CONFIG_HOME`, `-d`) to the desktop
+at 100%, 60 frames a second, the emulation 10% of a core on the Linux PC
+(x86-64) and 21% on the Pi 5 (53.5 C), the same picture as the Mac's, `q`
+ending it.
 
 Checked (2026-12-17): the TT's own video timing (esp32ste's CLAUDE.md):
 sdltt headless at 100%, 60.0 frames a second, the emulation 25% of a
