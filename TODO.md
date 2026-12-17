@@ -64,11 +64,12 @@ Done (esp32ste's core, `ST_MODEL_FALCON`, its CLAUDE.md "The Falcon"):
    booting AHDI 6.061 from IDE 0; the drive slots IDE 0, IDE 1, SCSI 0 on
    the Falcon (ACSI 0, SCSI 0, SCSI 1 on the TT; an image moves bus with
    a change of model).
+5. SCSI (2026-12-17): the TT's 5380 and disks behind the Falcon's DMA
+   chip ($FF8604 with the mode's HDC bit, its DMA through the DMA chip),
+   booting AHDI from SCSI 0, writing through DMA.
 
 Next:
 
-5. SCSI through the DMA chip ($FF8606 bit 3 selecting the NCR 5380: the
-   TT's tt_scsi.c's 5380), images on the Falcon's SCSI bus.
 6. The memory timing (16 bits at 16 MHz, the Videl's DMA) fitted to
    GEMBench's FALCON30 set.
 7. The Linux PC and the Pi.

@@ -1253,7 +1253,7 @@ sound_done:;
              tm.tm_year + 1900, tm.tm_mon + 1, tm.tm_mday, tm.tm_hour, tm.tm_min, tm.tm_sec);
     emu_json_row(j, "IKBD", text);
 
-    n = snprintf(text, sizeof(text), falcon() ? "A:, B: WD1772 (.ST, .MSA, .STX); IDE 0, 1 (.IMG, .HD); SCSI not yet" :
+    n = snprintf(text, sizeof(text), falcon() ? "A:, B: WD1772 (.ST, .MSA, .STX); IDE 0, 1 and SCSI 0 (.IMG, .HD)" :
                  "A:, B: WD1772 (.ST, .MSA, .STX); ACSI 0, SCSI 0, 1 (.IMG, .HD: an NCR 5380)");
     if (s_cfg.hd_path != NULL) {
         snprintf(text + n, sizeof(text) - n,
