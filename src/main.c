@@ -71,6 +71,15 @@ static bool falcon(void)
     return settings.model == SETTINGS_MODEL_FALCON;
 }
 
+static void slots_follow_model(void);
+/* The model the hard disk slots' images were put in under: the saved one
+ * from the settings' load on (the disks are restored then), so a model
+ * changed at the setup screen moves them (slots_follow_model()). It began
+ * as the TT whatever the settings said: restored under the Falcon (IDE 0),
+ * switched to the TT, an image stayed in the IDE port, the slot looked
+ * empty, and the same image went into a second slot (2026-12-17). */
+static int s_disk_model = SETTINGS_MODEL_TT;
+
 /* ST-RAM to use: the model's setting */
 static uint32_t ram_wanted(void)
 {
@@ -94,6 +103,8 @@ static bool tt_ram_alloc(void)
 static void reserve_memory(void)
 {
     settings_load();
+    s_disk_model = settings.model;          /* (the disks are restored under it) */
+    slots_follow_model();                   /* (the slots' names: the model's) */
 
     /* No copies of the CPU core's opcode tables (the boards' copies are in
      * faster memory than flash; and ST_OPCODE_TABLES_SIZE counts 4-byte
@@ -169,7 +180,6 @@ static slot_kind_t slot_kind(int d, int *unit)
 }
 
 static const char *drive_names[DRIVES] = { "A:", "B:", "ACSI 0", "SCSI 0", "SCSI 1" };
-static void slots_follow_model(void);
 
 typedef struct {
     uint64_t free, size;
@@ -1054,8 +1064,6 @@ static const char *slot_path(int model, int drive)
 /* The hard disk slots' names for the model, and (a model changed since the
  * images went in) each slot's image moved from its old bus to its new one
  */
-static int s_disk_model = SETTINGS_MODEL_TT;
-
 static void slots_follow_model(void)
 {
     bool f = falcon();
