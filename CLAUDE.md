@@ -1,11 +1,11 @@
-# sdltt: the Atari TT (and later the Falcon) on Linux and macOS through SDL 3
+# sdltt: the Atari TT and Falcon on Linux and macOS through SDL 3
 
 The user's request (2026-12-16): the TT and the Falcon in one emulator of
 their own, sdltt (not sdlste: its 68000 is built cycle-exact, Musashi's CPU
 type is fixed when it's compiled), the machine in esp32ste's core behind a
 flag. The core is `../esp32ste/components/atari_st` built with `ST_TT`
-(its `tt.c`, `tt_mfp.c` and the TT's parts of the rest; esp32ste's
-CLAUDE.md, "The TT"), the 68030 with its MMU and the FPU esp32emu's
+(its `tt.c`, `tt_mfp.c`, `falcon.c` and the 68030 machines' parts of the
+rest; esp32ste's CLAUDE.md, "The TT" and "The Falcon"), the 68030 with its MMU and the FPU esp32emu's
 Musashi (`M68K_68030`, as sdlmac3's), the runtime sdlemu's (`../sdlemu`,
 its CLAUDE.md: the workflow, the Pi, the lessons). This project is the
 glue: `src/` began as a copy of sdlste's.
@@ -14,10 +14,10 @@ glue: `src/` began as a copy of sdlste's.
 
 | Path | What |
 |---|---|
-| `src/main.c` | The TT as an `emu_machine_t`: ST-RAM (2, 4, 8 or 10 MB) and TT-RAM (none, 4, 16, 64, 128 or 256 MB) allocated, TOS 3.06 from `tt/roms`, `st_init()` with `ST_MODEL_TT`, every resolution offered (`any_resolution`: TOS 3.06's patches), the data folder as C: and booting from it, the floppy and ACSI images in its `tt/`, the setup screen's rows (Model, System, ST-RAM, TT-RAM, Floppy), the drives A:, B:, ACSI 0, SCSI 0, SCSI 1 (sdlemu's five; new hard disks with AHDI 6.061 from `tt/roms/ahdi.img` or an AHDI.IMG, for either bus), the TT's own modes 4:3 in the window (`screen_mode()`; TT High filtered there: sdlemu's `smooth`), the web page's card (System, ROM, Memory, Free RAM over both RAMs, Screen by the TT mode, Palette (the mode's colours: TT Low's 256 as narrow swatches), Sound, Interrupts, Keyboard, IKBD, Disks), the console's `R <tos> <ST-RAM KB> <TT-RAM MB>`; the TT's four serial lines as TCP ports on 127.0.0.1 (`serial_poll()` before each frame): Modem 1 (the ST-MFP's USART) on 2330, Modem 2 (SCC B) on 2331, Serial 2 (SCC A) on 2332, Serial 1 (the TT-MFP's USART) on 2333 (the SCC's two first, 2026-12-17, the MFPs' after: their ports added around them), one client each, Modem 1's DCD and CTS on while connected (`st_tt_modem1_carrier()`), the web page's Serial row |
-| `src/settings.c` | Section `tt`: `model` (0 the TT030), `tos` (0 3.06 UK, 1 3.06 German), `st_ram_kb`, `tt_ram_mb`, `rez`, `floppy`, `nvram` (the MC146818's registers 14-63, hex) and `clock_offset` (seconds from the host's clock): the clock's battery, given back after `st_init()`, saved by `every_second()` when the TT changes them |
-| `src/tos_rom.c` | `tt/roms/tos306.img`, `tos306de.img` through `emu_rom_read()` (512 KB at $E00000; 192 and 256 KB images too) |
-| `TODO.md` | The TT's missing pieces, then the Falcon |
+| `src/main.c` | The TT and the Falcon as an `emu_machine_t` (since 2026-12-17 the Model row, TT030 or Falcon030, deciding the System, ST-RAM, TT-RAM and Monitor rows' buttons: `choice_names()`; the Falcon: TOS 4.04 or 4.02, 1, 4 or 14 MB, no TT-RAM, a VGA, RGB, TV or SM124 monitor (`st_config_t.falcon_monitor`), its VGA and overscan modes 4:3 in the window, the web page's System, Screen (the Videl's size, colours and rate) and Palette (`st_falcon_palette()`, $RRGGBB; none in true colour) for it, its serial ports the SCC's Modem and LAN; the console's `R <tos> <ST-RAM KB> <TT-RAM MB or monitor>`, TOS 2 or 3 a Falcon); the TT: ST-RAM (2, 4, 8 or 10 MB) and TT-RAM (none, 4, 16, 64, 128 or 256 MB) allocated, TOS 3.06 from `tt/roms`, `st_init()` with `ST_MODEL_TT`, every resolution offered (`any_resolution`: TOS 3.06's patches), the data folder as C: and booting from it, the floppy and ACSI images in its `tt/`, the setup screen's rows (Model, System, ST-RAM, TT-RAM, Floppy), the drives A:, B:, ACSI 0, SCSI 0, SCSI 1 (sdlemu's five; new hard disks with AHDI 6.061 from `tt/roms/ahdi.img` or an AHDI.IMG, for either bus), the TT's own modes 4:3 in the window (`screen_mode()`; TT High filtered there: sdlemu's `smooth`), the web page's card (System, ROM, Memory, Free RAM over both RAMs, Screen by the TT mode, Palette (the mode's colours: TT Low's 256 as narrow swatches), Sound, Interrupts, Keyboard, IKBD, Disks), the console's `R <tos> <ST-RAM KB> <TT-RAM MB>`; the TT's four serial lines as TCP ports on 127.0.0.1 (`serial_poll()` before each frame): Modem 1 (the ST-MFP's USART) on 2330, Modem 2 (SCC B) on 2331, Serial 2 (SCC A) on 2332, Serial 1 (the TT-MFP's USART) on 2333 (the SCC's two first, 2026-12-17, the MFPs' after: their ports added around them), one client each, Modem 1's DCD and CTS on while connected (`st_tt_modem1_carrier()`), the web page's Serial row |
+| `src/settings.c` | Section `tt`: `model` (0 the TT030, 1 the Falcon030), `tos` (the TT's: 0 3.06 UK, 1 3.06 German), `falcon_tos` (2 4.04, 3 4.02), `st_ram_kb` (the TT's), `falcon_ram_kb`, `tt_ram_mb`, `monitor` (the Falcon's: 0 VGA, 1 RGB, 2 TV, 3 SM124), `rez`, `floppy`, `nvram` and `falcon_nvram` (each machine's MC146818 registers 14-63, hex) and `clock_offset` (seconds from the host's clock): the clock's battery, given back after `st_init()`, saved by `every_second()` when the machine changes them |
+| `src/tos_rom.c` | `tt/roms/tos306.img`, `tos306de.img`, `tos404.img`, `tos402.img` through `emu_rom_read()` (512 KB at $E00000; 192 and 256 KB images too) |
+| `TODO.md` | The TT's missing pieces, the Falcon's items |
 
 ## The ROMs
 
@@ -26,7 +26,8 @@ Development/Emulators/ATARIST; unpacked into
 `~/Development/ste-dl/2026-12-16/tos/` on the Mac and the Linux PC, not in
 git): TOS 3.06 UK and German (no US image in the set) as
 `~/sdlemu/tt/roms/tos306.img` and `tos306de.img`; the Falcon's 4.02 and
-4.04 already there as `tos402.img`, `tos404.img` for later.
+4.04 as `tos402.img`, `tos404.img` (both multilingual: country $7F, the
+NVRAM's language).
 
 ## Build, run, check
 
@@ -39,7 +40,9 @@ The machine's own checks run in esp32ste's host build: `make -C
 ../esp32ste/components/atari_st/host tt`, then `build-tt/tt_host
 ~/sdlemu/tt/roms/tos306.img <frames> out.ppm <ST-RAM KB>` (`ST_TTRAM=<MB>`,
 4 unset; every `ST_*` option of st_host, `ST_ANYRES=1` for the resolution
-patches). Headless here: `SDL_VIDEO_DRIVER=offscreen`, `XDG_CONFIG_HOME` a
+patches); the Falcon with `ST_MODEL=falcon` and `tos404.img`
+(`ST_FALCON_MON=vga|rgb|tv|mono`, `ST_VMODE=<hex>` the NVRAM's boot
+mode). Headless here: `SDL_VIDEO_DRIVER=offscreen`, `XDG_CONFIG_HOME` a
 scratch folder (the settings file is otherwise the user's), the console on
 its own port (`-p`).
 
@@ -86,3 +89,10 @@ MFPs' USARTs"): sdltt headless with an AUTO probe on the data folder, two
 clients on 2330 and 2333: "Hi" came out of Modem 1 and "S1" out of Serial
 1, "m1" and "s1" sent back reached the probe through TOS's BIOS (devices 6
 and 8); the web page's Serial row showed both connected.
+
+Checked (2026-12-17): the Falcon (esp32ste's CLAUDE.md, "The Falcon"):
+sdltt headless with `--choice Model=Falcon030`, TOS 4.04, 4 MB, VGA: to
+the desktop at 100%, 59.8 frames a second, the emulation 13% of a core;
+the setup screen's rows following the Model row both ways (a window
+screenshot each), the web page's Falcon rows; the TT from the same build
+to its desktop at 100% as before.

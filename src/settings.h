@@ -3,29 +3,40 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-/* The machine: the TT030 now, the Falcon030 later (sdltt's TODO.md) */
-enum { SETTINGS_MODEL_TT, SETTINGS_MODELS };
+/* The machine: the TT030 or the Falcon030 (the Model row) */
+enum { SETTINGS_MODEL_TT, SETTINGS_MODEL_FALCON, SETTINGS_MODELS };
 
 /* The TOS images, each tt/roms/<name>.img (settings_tos_partition()):
- * TOSEC's TOS 3.06, UK and German (no US one in the set)
+ * TOSEC's TOS 3.06, UK and German (no US one in the set), for the TT; 4.04
+ * and 4.02 (both multilingual) for the Falcon
  */
-enum { TOS_306, TOS_306_DE, TOS_IMAGES };
+enum { TOS_306, TOS_306_DE, TOS_404, TOS_402, TOS_IMAGES };
+
+/* The Falcon's monitors (the Monitor row; the core's st_falcon_monitor_t) */
+enum { SETTINGS_MONITOR_VGA, SETTINGS_MONITOR_RGB, SETTINGS_MONITOR_TV, SETTINGS_MONITOR_MONO, SETTINGS_MONITORS };
 
 /* Machine settings kept in the settings file (section "tt"): a TT030 with
- * TOS 3.06 (UK), 4 MB of ST-RAM and 4 MB of TT-RAM
+ * TOS 3.06 (UK), 4 MB of ST-RAM and 4 MB of TT-RAM; a Falcon030 with TOS
+ * 4.04, 4 MB and a VGA monitor
  */
 typedef struct {
     uint8_t model;          /* SETTINGS_MODEL_* */
-    uint8_t tos;            /* TOS_* */
-    uint16_t st_ram_kb;     /* 2048, 4096, 8192 or 10240 */
+    uint8_t tos;            /* TOS_*: the TT's */
+    uint8_t falcon_tos;     /* TOS_*: the Falcon's */
+    uint16_t st_ram_kb;     /* the TT's: 2048, 4096, 8192 or 10240 */
+    uint16_t falcon_ram_kb; /* the Falcon's: 1024, 4096 or 14336 */
     uint16_t tt_ram_mb;     /* 0, 4, 16, 64, 128, 256 */
+    uint8_t monitor;        /* the Falcon's: SETTINGS_MONITOR_* */
     int8_t resolution;      /* last desktop resolution, -1 none (the ST's 0-2; the TT's later) */
     uint8_t floppy;         /* floppy timing: SETTINGS_FLOPPY_FAST, _AUTO, _REAL */
-    /* The MC146818 across runs: its NVRAM (registers 14-63, TOS 3's
-     * settings) and how far its clock is from the host's
+    /* The MC146818 across runs, each machine's own: its NVRAM (registers
+     * 14-63, TOS 3's and 4's settings) and how far its clock is from the
+     * host's
      */
     uint8_t nvram[50];
     bool nvram_valid;       /* (none kept yet: the chip's power-on contents) */
+    uint8_t falcon_nvram[50];
+    bool falcon_nvram_valid;
     int64_t clock_offset;   /* seconds */
 } settings_t;
 
@@ -36,10 +47,17 @@ extern settings_t settings;
 void settings_load(void);
 void settings_save(void);
 
-/* The rows' values, in their order (*n of them) */
-const uint16_t *settings_st_ram(int *n);    /* KB */
-const uint16_t *settings_tt_ram(int *n);    /* MB */
+/* The rows' values, in their order (*n of them), the model's */
+const uint16_t *settings_st_ram(int model, int *n);    /* KB */
+const uint16_t *settings_tt_ram(int model, int *n);    /* MB */
+const uint8_t *settings_model_tos(int model, int *n);  /* TOS_* */
 
-/* The chosen TOS's image name (tos306, tos306de), and its "TOS 3.06 (UK)" */
+/* The chosen model's: its TOS, ST-RAM, NVRAM */
+int settings_tos(void);
+uint16_t settings_ram_kb(void);
+void settings_set_ram_kb(uint16_t kb);
+uint8_t *settings_nvram(bool **valid);
+
+/* The chosen TOS's image name (tos306, tos404, ...), and its "TOS 3.06 (UK)" */
 const char *settings_tos_partition(void);
 const char *settings_tos_name(int tos);

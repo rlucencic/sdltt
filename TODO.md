@@ -35,9 +35,38 @@ Next:
 - The SCC's DMA (registers only).
 - A VME card (its spaces bus errors now).
 
-## The Falcon
+## The Falcon (started 2026-12-17)
 
-TOS 4.02 / 4.04 (`tt/roms/tos402.img`, `tos404.img`): the Videl (its modes,
-16-bit true colour), the DSP56001 (esp32emu's `dsp56k`, the SGI Indigo's),
-the sound matrix and CODEC, IDE, SCSI, the RTC, the blitter, 14 MB ST-RAM;
-a Model row choice beside the TT.
+The user's request (2026-12-17): "continue with falcon, you have DSP
+implementation in esp32sgi" (esp32emu's `dsp56k`, the Indigo's DSP56001
+core, written with the Falcon in mind). One commit an item, as the TT's.
+
+Done (esp32ste's core, `ST_MODEL_FALCON`, its CLAUDE.md "The Falcon"):
+
+1. The machine (2026-12-17): TOS 4.04 and 4.02 to the desktop, the 68030
+   at 16 MHz on 24 address lines, 1, 4 or 14 MB, $FF8006/$FF8007, the
+   Videl (every depth and width, interlace, line doubling, overscan, the
+   ST modes, the Falcon palette; its timing from its registers), the
+   monitor (VGA, RGB, TV, SM124), the NVRAM's boot mode, the blitter, the
+   SCC and the RTC from the TT's code; the Model and Monitor rows, the
+   Falcon's own TOS, ST-RAM and NVRAM settings, its web page card.
+
+Next:
+
+2. The DSP56001 (esp32emu's `dsp56k`): the host interface at $FFA200, its
+   interrupt at level 6 through IVR, reset by the YM's port A bit 4, 32K
+   words (X: the upper 16K, Y: the lower, P: all), run beside the 68030
+   (32 MHz: 16 MIPS at most).
+3. The sound system: the matrix ($FF8930-$FF8943), DMA play and record
+   (8 and 16 bits, up to 4 stereo tracks, the 25.175 MHz clock's
+   dividers), the DSP's SSI, the CODEC; GPIP 7 (SNDINT) and Timer A;
+   sdltt's audio.
+4. IDE at $F00000 (TOS probes $F00039: a bus error now, no drive), images.
+5. SCSI through the DMA chip ($FF8606 bit 3 selecting the NCR 5380: the
+   TT's tt_scsi.c's 5380), images on the Falcon's SCSI bus.
+6. The memory timing (16 bits at 16 MHz, the Videl's DMA) fitted to
+   GEMBench's FALCON30 set.
+7. The Linux PC and the Pi.
+
+Later: the HD floppy ($FF860E: 1.44 MB disks), an FPU in the socket,
+the DSP's port connector, MIDI.

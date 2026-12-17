@@ -1,10 +1,10 @@
 # sdltt
 
-An Atari TT030 emulator for Linux and macOS through SDL 3, with the
-Falcon030 to follow. In development.
+An Atari TT030 and Falcon030 emulator for Linux and macOS through SDL 3.
+In development.
 
 The machine is [esp32ste](https://github.com/rlucencic/esp32ste)'s core
-built with its TT code (`ST_TT`), the 68030 with its MMU and FPU is
+built with its TT and Falcon code (`ST_TT`), the 68030 with its MMU and FPU is
 [esp32emu](https://github.com/rlucencic/esp32emu)'s Musashi, and the
 window, sound, setup screen, web page and console are
 [sdlemu](https://github.com/rlucencic/sdlemu)'s.
@@ -23,8 +23,14 @@ window, sound, setup screen, web page and console are
   SCSI hard disk images.
 - All four serial ports as TCP ports on 127.0.0.1: Modem 1 on 2330, Modem 2
   on 2331, Serial 2 on 2332, Serial 1 on 2333 (`nc 127.0.0.1 2330`).
+- A Falcon030 (the setup screen's Model row): a 68030 at 16 MHz, 1, 4 or
+  14 MB, TOS 4.04 or 4.02 to its desktop, on a VGA, RGB, TV or SM124
+  monitor (the Monitor row). The Videl's modes all shown: 2, 4, 16 and 256
+  colours and true colour, 320 or 640 wide, interlace, line doubling,
+  overscan, the ST-compatible modes; the blitter, the SCC's Modem and LAN
+  ports (2331, 2332).
 
-Not yet: the Falcon (`TODO.md`).
+Not yet on the Falcon: the DSP, its sound system, IDE and SCSI (`TODO.md`).
 
 ## Building
 
@@ -36,8 +42,9 @@ cmake -S . -B build -G Ninja && cmake --build build
 build/sdltt --help
 ```
 
-TOS 3.06 isn't included: put your image in the data folder's `tt/roms/`
-as `tos306.img` (or `tos306de.img`).
+TOS isn't included: put your images in the data folder's `tt/roms/` as
+`tos306.img` (or `tos306de.img`) for the TT, `tos404.img` (or
+`tos402.img`) for the Falcon.
 
 ## Licence
 

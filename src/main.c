@@ -1,10 +1,11 @@
 /*
- * Atari TT emulator with SDL 3 (the Falcon to come).
+ * Atari TT and Falcon emulator with SDL 3.
  *
  * The window, sound, keyboard, setup screen, web page, console, settings
  * and the data folder are the shared runtime in ../sdlemu; the machine is
- * esp32ste's core built with ST_TT (its tt.c, tt_mfp.c and the TT's parts of
- * the rest). This file plugs the TT into the runtime, as sdlste's
+ * esp32ste's core built with ST_TT (its tt.c, tt_mfp.c, falcon.c and the
+ * 68030 machines' parts of the rest). This file plugs them into the
+ * runtime, as sdlste's
  * src/main.c does the STE (and began as a copy of it): memory, TOS,
  * settings, keyboard map, disks and status.
  */
@@ -61,21 +62,25 @@ static bool space_at(const char *path, uint64_t *total, uint64_t *free_bytes)
     return true;
 }
 
-/* ---- Memory: the TT's ST-RAM (up to 10 MB), TT-RAM (up to 256 MB), the ROM copy ---- */
+/* ---- Memory: the TT's ST-RAM (up to 10 MB), TT-RAM (up to 256 MB), the
+ * Falcon's ST-RAM (up to 14 MB), the ROM copy ---- */
 
-static uint16_t s_ram_limit_kb = 10240;    /* the most ST-RAM */
-
-/* ST-RAM to use: the setting, or less if that doesn't fit */
-static uint32_t ram_wanted(void)
+static bool falcon(void)
 {
-    uint16_t kb = settings.st_ram_kb < s_ram_limit_kb ? settings.st_ram_kb : s_ram_limit_kb;
-    return kb * 1024u;
+    return settings.model == SETTINGS_MODEL_FALCON;
 }
 
-/* TT-RAM (at $01000000), allocated anew when its size changes */
+/* ST-RAM to use: the model's setting */
+static uint32_t ram_wanted(void)
+{
+    return settings_ram_kb() * 1024u;
+}
+
+/* TT-RAM (at $01000000), allocated anew when its size changes; none on
+ * the Falcon */
 static bool tt_ram_alloc(void)
 {
-    uint32_t size = (uint32_t)settings.tt_ram_mb * 1024u * 1024u;
+    uint32_t size = falcon() ? 0 : (uint32_t)settings.tt_ram_mb * 1024u * 1024u;
     if (s_cfg.tt_ram != NULL && s_cfg.tt_ram_size == size) {
         return true;
     }
@@ -95,10 +100,6 @@ static void reserve_memory(void)
      */
     s_cfg.opcode_tables = NULL;
     uint32_t ram_size = ram_wanted();
-    if (ram_size / 1024 != settings.st_ram_kb) {
-        EMU_LOGW(TAG, "no room for %u KB of ST-RAM, using %u KB", (unsigned)settings.st_ram_kb,
-                 (unsigned)(ram_size / 1024));
-    }
     s_cfg.ram = malloc(ram_size);
     s_cfg.ram_size = ram_size;
     s_cfg.rom = malloc(512 * 1024);
@@ -241,14 +242,17 @@ static void every_second(void)
         settings.resolution = rez;
         save = true;
     }
-    /* The MC146818's NVRAM and clock kept when the TT changes them */
+    /* The MC146818's NVRAM and clock kept when the machine changes them
+     * (the TT's and the Falcon's NVRAM each its own)
+     */
     uint8_t nvram[ST_TT_NVRAM_SIZE];
     st_tt_nvram_get(nvram);
     int64_t offset = st_tt_clock_offset();
-    if (!settings.nvram_valid || memcmp(nvram, settings.nvram, sizeof(nvram)) != 0 ||
-        offset != settings.clock_offset) {
-        memcpy(settings.nvram, nvram, sizeof(nvram));
-        settings.nvram_valid = true;
+    bool *valid;
+    uint8_t *kept = settings_nvram(&valid);
+    if (!*valid || memcmp(nvram, kept, sizeof(nvram)) != 0 || offset != settings.clock_offset) {
+        memcpy(kept, nvram, sizeof(nvram));
+        *valid = true;
         settings.clock_offset = offset;
         save = true;
     }
@@ -261,7 +265,8 @@ static void every_second(void)
     }
 }
 
-/* ---- The CPU's speed: the TT's 68030 at 32 MHz (the core's, 4 x an STE's) ---- */
+/* ---- The CPU's speed: the TT's 68030 at 32 MHz, the Falcon's at 16 (the
+ * core's, 4 and 2 x an STE's) ---- */
 #define ST_MHZ(speed)   (8.021247f * (speed) / ST_CPU_SPEED_8MHZ)     /* (a PAL STE's 32.084988 MHz / 4) */
 
 /* ---- The TT's four serial lines as TCP ports on 127.0.0.1 ----
@@ -382,9 +387,12 @@ static void run_frame(void)
     st_run_frame();
 }
 
-/* The setup screen's models, the core's (the Falcon to come) */
-static const st_model_t models[SETTINGS_MODELS] = { ST_MODEL_TT };
-static const char *const model_names[] = { "TT030", "" };
+/* The setup screen's models, the core's */
+static const st_model_t models[SETTINGS_MODELS] = { ST_MODEL_TT, ST_MODEL_FALCON };
+static const char *const model_names[] = { "TT030", "Falcon030", "" };
+static const st_falcon_monitor_t monitors[SETTINGS_MONITORS] = {
+    ST_FALCON_VGA, ST_FALCON_RGB, ST_FALCON_TV, ST_FALCON_MONO,
+};
 
 /* (Re)start the ST with the current settings (model, TOS, RAM); the
  * emulation is paused or not started yet
@@ -394,7 +402,7 @@ static bool start(void)
     tos_rom_t tos;
     if (!tos_rom_map(settings_tos_partition(), &tos)) {
         static char message[1400];
-        snprintf(message, sizeof(message), "No %s: copy %s.img into %s.", settings_tos_name(settings.tos),
+        snprintf(message, sizeof(message), "No %s: copy %s.img into %s.", settings_tos_name(settings_tos()),
                  settings_tos_partition(), emu_rom_dir());
         emu_set_message(message);
         return false;
@@ -423,14 +431,17 @@ static bool start(void)
     s_cfg.resolution_changed = resolution_changed;
     s_cfg.start_hz = ST_START_AS_TOS;
     s_cfg.model = models[settings.model < SETTINGS_MODELS ? settings.model : SETTINGS_MODEL_TT];
+    s_cfg.falcon_monitor = monitors[settings.monitor < SETTINGS_MONITORS ? settings.monitor : SETTINGS_MONITOR_VGA];
     s_cfg.max_cpu_speed = 0;
 
     bool ok =s_cfg.ram != NULL && s_cfg.rom != NULL && st_init(&s_cfg);
     if (ok) {
         s_tos_version = tos.version;
         /* The clock and its NVRAM as the last run left them (its battery) */
-        if (settings.nvram_valid) {
-            st_tt_nvram_set(settings.nvram);
+        bool *valid;
+        uint8_t *kept = settings_nvram(&valid);
+        if (*valid) {
+            st_tt_nvram_set(kept);
         }
         st_tt_set_clock_offset(settings.clock_offset);
         st_tt_scc_tx(serial_out);
@@ -439,8 +450,8 @@ static bool start(void)
     tos_rom_unmap(&tos);    /* st_init copied it */
     s_cfg.tos = NULL;
     if (!ok) {
-        EMU_LOGE(TAG, "TT setup failed (%u KB ST-RAM, %u MB TT-RAM)", (unsigned)settings.st_ram_kb,
-                 (unsigned)settings.tt_ram_mb);
+        EMU_LOGE(TAG, "%s setup failed (%u KB ST-RAM, %u MB TT-RAM)", model_names[settings.model],
+                 (unsigned)settings_ram_kb(), falcon() ? 0 : (unsigned)settings.tt_ram_mb);
     }
     return ok;
 }
@@ -459,10 +470,11 @@ static void screen_mode(emu_screen_t *mode)
     mode->width = m.width;
     mode->height = m.height;
     mode->hz = m.hz;
-    if (m.height == 480 || m.height == 960) {
-        /* The TT's own modes (TT Low and Medium 480 lines, TT High 960): a
-         * 4:3 picture at the window's 600 lines (the ST's modes the
-         * machine's 16:10, as sdlste shows them)
+    if (m.height == 480 || m.height == 960 || m.height == 240) {
+        /* The TT's own modes (TT Low and Medium 480 lines, TT High 960),
+         * the Falcon's VGA and overscan ones (480, 240): a 4:3 picture at
+         * the window's 600 lines (the ST's modes the machine's 16:10, as
+         * sdlste shows them; the Falcon's 200 and 400 lines too)
          */
         mode->view_h = 600;
         mode->view_w = 800;
@@ -598,12 +610,19 @@ static void gamepad(int pad, const emu_pad_t *p)
 
 /* ---- Setup screen choices ---- */
 
-/* The Model row decides the System and Memory rows' buttons (choice_names()) */
-enum { CHOICE_MODEL, CHOICE_TOS, CHOICE_ST_RAM, CHOICE_TT_RAM };
+/* The Model row decides the System, ST-RAM, TT-RAM and Monitor rows'
+ * buttons (choice_names()): each model keeps its own TOS and ST-RAM
+ */
+enum { CHOICE_MODEL, CHOICE_TOS, CHOICE_ST_RAM, CHOICE_TT_RAM, CHOICE_MONITOR };
 
-static const char *const tos_names[] = { "TOS 3.06\nUK", "TOS 3.06\nGerman", "" };
-static const char *const st_ram_names[] = { "2 MB", "4 MB", "8 MB", "10 MB", "" };
-static const char *const tt_ram_names[] = { "None", "4 MB", "16 MB", "64 MB", "128 MB", "256 MB", "" };
+static const char *const tt_tos_names[] = { "TOS 3.06\nUK", "TOS 3.06\nGerman", "" };
+static const char *const falcon_tos_names[] = { "TOS 4.04", "TOS 4.02", "" };
+static const char *const tt_st_ram_names[] = { "2 MB", "4 MB", "8 MB", "10 MB", "" };
+static const char *const falcon_st_ram_names[] = { "1 MB", "4 MB", "14 MB", "" };
+static const char *const tt_tt_ram_names[] = { "None", "4 MB", "16 MB", "64 MB", "128 MB", "256 MB", "" };
+static const char *const falcon_tt_ram_names[] = { "None", "" };
+static const char *const tt_monitor_names[] = { "Multisync\nevery TT mode", "" };
+static const char *const falcon_monitor_names[] = { "VGA", "RGB", "TV", "SM124\nmonochrome", "" };
 
 static int model_get(void)
 {
@@ -620,13 +639,26 @@ static void model_set(int i)
 
 static int tos_get(void)
 {
-    return settings.tos < TOS_IMAGES ? settings.tos : TOS_306;
+    int n;
+    const uint8_t *t = settings_model_tos(settings.model, &n);
+    for (int i = 0; i < n; i++) {
+        if (t[i] == settings_tos()) {
+            return i;
+        }
+    }
+    return 0;
 }
 
 static void tos_set(int i)
 {
-    if (i >= 0 && i < TOS_IMAGES) {
-        settings.tos = i;
+    int n;
+    const uint8_t *t = settings_model_tos(settings.model, &n);
+    if (i >= 0 && i < n) {
+        if (falcon()) {
+            settings.falcon_tos = t[i];
+        } else {
+            settings.tos = t[i];
+        }
         settings_save();
     }
 }
@@ -644,16 +676,16 @@ static int list_index(const uint16_t *list, int n, unsigned v)
 static int st_ram_get(void)
 {
     int n;
-    const uint16_t *r = settings_st_ram(&n);
-    return list_index(r, n, settings.st_ram_kb);
+    const uint16_t *r = settings_st_ram(settings.model, &n);
+    return list_index(r, n, settings_ram_kb());
 }
 
 static void st_ram_set(int i)
 {
     int n;
-    const uint16_t *r = settings_st_ram(&n);
+    const uint16_t *r = settings_st_ram(settings.model, &n);
     if (i >= 0 && i < n) {
-        settings.st_ram_kb = r[i];
+        settings_set_ram_kb(r[i]);
         settings_save();
     }
 }
@@ -661,17 +693,47 @@ static void st_ram_set(int i)
 static int tt_ram_get(void)
 {
     int n;
-    const uint16_t *r = settings_tt_ram(&n);
-    return list_index(r, n, settings.tt_ram_mb);
+    const uint16_t *r = settings_tt_ram(settings.model, &n);
+    return falcon() ? 0 : list_index(r, n, settings.tt_ram_mb);
 }
 
 static void tt_ram_set(int i)
 {
     int n;
-    const uint16_t *r = settings_tt_ram(&n);
-    if (i >= 0 && i < n) {
+    const uint16_t *r = settings_tt_ram(settings.model, &n);
+    if (!falcon() && i >= 0 && i < n) {
         settings.tt_ram_mb = r[i];
         settings_save();
+    }
+}
+
+static int monitor_get(void)
+{
+    return falcon() ? settings.monitor : 0;
+}
+
+static void monitor_set(int i)
+{
+    if (falcon() && i >= 0 && i < SETTINGS_MONITORS) {
+        settings.monitor = i;
+        settings_save();
+    }
+}
+
+static const char *const *choice_names(int i)
+{
+    bool f = falcon();
+    switch (i) {
+    case CHOICE_TOS:
+        return f ? falcon_tos_names : tt_tos_names;
+    case CHOICE_ST_RAM:
+        return f ? falcon_st_ram_names : tt_st_ram_names;
+    case CHOICE_TT_RAM:
+        return f ? falcon_tt_ram_names : tt_tt_ram_names;
+    case CHOICE_MONITOR:
+        return f ? falcon_monitor_names : tt_monitor_names;
+    default:
+        return NULL;
     }
 }
 
@@ -695,9 +757,10 @@ static void floppy_set(int i)
 
 static const emu_choice_t choices[] = {
     [CHOICE_MODEL] = { "Model", model_names, model_get, model_set, false },
-    [CHOICE_TOS] = { "System", tos_names, tos_get, tos_set, false },
-    [CHOICE_ST_RAM] = { "ST-RAM", st_ram_names, st_ram_get, st_ram_set, false },
-    [CHOICE_TT_RAM] = { "TT-RAM", tt_ram_names, tt_ram_get, tt_ram_set, false },
+    [CHOICE_TOS] = { "System", tt_tos_names, tos_get, tos_set, false },
+    [CHOICE_ST_RAM] = { "ST-RAM", tt_st_ram_names, st_ram_get, st_ram_set, false },
+    [CHOICE_TT_RAM] = { "TT-RAM", tt_tt_ram_names, tt_ram_get, tt_ram_set, false },
+    [CHOICE_MONITOR] = { "Monitor", tt_monitor_names, monitor_get, monitor_set, false },
     { "Floppy", floppy_names, floppy_get, floppy_set, true },   /* live */
 };
 
@@ -887,10 +950,18 @@ static void status_rows(emu_json_t *j)
 
     uint16_t ram_kb = s_cfg.ram_size / 1024;
     char ram[48];
-    snprintf(ram, sizeof(ram), "%u MB ST-RAM, %u MB TT-RAM", ram_kb / 1024, (unsigned)(s_cfg.tt_ram_size >> 20));
     float mhz = ST_MHZ(st_cpu_speed());
-    snprintf(text, sizeof(text), "Atari TT030: a 68030 at %.0f MHz with a 68882, %s, YM2149, DMA sound, "
-             "a second MFP, the SCC, the MC146818, SCSI", mhz, ram);
+    if (falcon()) {
+        static const char *const monitor[SETTINGS_MONITORS] = { "VGA", "RGB", "TV", "SM124 monochrome" };
+        snprintf(ram, sizeof(ram), "%u MB ST-RAM", ram_kb / 1024);
+        snprintf(text, sizeof(text), "Atari Falcon030: a 68030 at %.0f MHz, %s, the Videl on a%s %s monitor, "
+                 "YM2149, the STE's DMA sound, the blitter, the SCC, the MC146818", mhz, ram,
+                 settings.monitor == SETTINGS_MONITOR_RGB ? "n" : "", monitor[settings.monitor % SETTINGS_MONITORS]);
+    } else {
+        snprintf(ram, sizeof(ram), "%u MB ST-RAM, %u MB TT-RAM", ram_kb / 1024, (unsigned)(s_cfg.tt_ram_size >> 20));
+        snprintf(text, sizeof(text), "Atari TT030: a 68030 at %.0f MHz with a 68882, %s, YM2149, DMA sound, "
+                 "a second MFP, the SCC, the MC146818, SCSI", mhz, ram);
+    }
     emu_json_row(j, "System", text);
 
     /* TOS's header: os_date $MMDDYYYY at $18, os_conf (country << 1 | PAL) at $1C */
@@ -899,18 +970,22 @@ static void status_rows(emu_json_t *j)
         "Turkish", "Finnish", "Norwegian", "Danish", "Saudi", "Dutch", "Czech", "Hungarian",
     };
     unsigned country = st_peek16(s.rom_base + 0x1C) >> 1;
-    snprintf(text, sizeof(text), "TOS %x.%02x (%s%s%x), %lu KB at $%06lX, starts at %s", s_tos_version >> 8,
-             s_tos_version & 0xFF, country < sizeof(countries) / sizeof(countries[0]) ? countries[country] : "",
-             country < sizeof(countries) / sizeof(countries[0]) ? ", " : "", st_peek16(s.rom_base + 0x1A),
-             (unsigned long)(s.rom_size / 1024), (unsigned long)s.rom_base,
-             st_peek16(s.rom_base + 0x1C) & 1 ? "50 Hz (PAL)" : "60 Hz (US)");
+    bool known = country < sizeof(countries) / sizeof(countries[0]);
+    n = snprintf(text, sizeof(text), "TOS %x.%02x (%s%s%x), %lu KB at $%06lX", s_tos_version >> 8,
+                 s_tos_version & 0xFF, known ? countries[country] : country == 127 ? "multilingual" : "",
+                 known || country == 127 ? ", " : "", st_peek16(s.rom_base + 0x1A),
+                 (unsigned long)(s.rom_size / 1024), (unsigned long)s.rom_base);
+    if (!falcon() && n < sizeof(text)) {        /* (the Falcon's rate is its NVRAM's boot mode's) */
+        snprintf(text + n, sizeof(text) - n, ", starts at %s",
+                 st_peek16(s.rom_base + 0x1C) & 1 ? "50 Hz (PAL)" : "60 Hz (US)");
+    }
     emu_json_row(j, "ROM", text);
 
     /* The MMU's banks (%00 128 KB, %01 512 KB, %10 2 MB), TOS's program area */
     static const char *const banks[4] = { "128 KB", "512 KB", "2 MB", "?" };
     static const uint32_t bank_kb[4] = { 128, 512, 2048, 0 };
     unsigned bank0 = (s.mmu_config >> 2) & 3, bank1 = s.mmu_config & 3;
-    if (ram_kb > 4096) {
+    if (ram_kb > 4096 || falcon()) {
         n = snprintf(text, sizeof(text), "%u MB of ST-RAM", ram_kb / 1024);   /* (past the ST's banks) */
     } else if (ram_kb <= bank_kb[bank0]) {
         n = snprintf(text, sizeof(text), "MMU $%02X: one %s bank", s.mmu_config, banks[bank0]);
@@ -935,10 +1010,16 @@ static void status_rows(emu_json_t *j)
         emu_json_row_bar(j, "Free RAM", text, ram_free < total ? 100 - (int)(ram_free * 100 / total) : 0);
     }
 
-    /* The TT shifter's mode, by the picture's size */
+    /* The TT shifter's mode, by the picture's size; the Falcon's as the
+     * Videl shows it
+     */
     st_screen_mode_t sm;
     st_get_screen_mode(&sm);
-    const char *mode = sm.width == 320 && sm.height == 200 ? "ST Low: 320 × 200, 16 colours" :
+    char falcon_mode[96];
+    snprintf(falcon_mode, sizeof(falcon_mode), "%d × %d, %s, %d Hz", sm.width, sm.height,
+             sm.planes == 16 ? "true colour (65536 colours)" : sm.planes == 8 ? "256 colours" :
+             sm.planes == 4 ? "16 colours" : sm.planes == 2 ? "4 colours" : "2 colours", sm.hz);
+    const char *mode = falcon() ? falcon_mode : sm.width == 320 && sm.height == 200 ? "ST Low: 320 × 200, 16 colours" :
                        sm.width == 640 && sm.height == 200 ? "ST Medium: 640 × 200, 4 colours" :
                        sm.width == 640 && sm.height == 400 ? "ST High: 640 × 400, black and white" :
                        sm.width == 640 && sm.height == 480 ? "TT Medium: 640 × 480, 16 colours" :
@@ -949,6 +1030,19 @@ static void status_rows(emu_json_t *j)
     /* The colours the mode shows as swatches (TT Low's 256 narrower) */
     static char pal[256 * 40 + 64];
     static uint16_t colours[256];
+    if (falcon()) {
+        /* The Falcon's: $RRGGBB (6 bits a gun), or none in true colour */
+        static uint32_t rgb[256];
+        int count = st_falcon_palette(rgb);
+        size_t pn = count == 0 ? snprintf(pal, sizeof(pal), "none: true colour, each pixel its own (5-6-5)") :
+                                 snprintf(pal, sizeof(pal), "%d of 262144 colours: ", count);
+        for (int i = 0; i < count && pn < sizeof(pal); i++) {
+            pn += snprintf(pal + pn, sizeof(pal) - pn, count == 256 ? "<b style=\"background:#%06x\">&nbsp;</b>" :
+                          "<b style=\"background:#%06x\">&nbsp;&nbsp;&nbsp;</b> ", (unsigned)rgb[i]);
+        }
+        emu_json_row(j, "Palette", pal);
+        goto sound;
+    }
     int count = st_tt_palette(colours);
     size_t pn = count == 2 ? snprintf(pal, sizeof(pal), "%s: ", colours[0] ? "Black on white" : "White on black") :
                count == 256 ? snprintf(pal, sizeof(pal), "256 of 4096 colours: ") :
@@ -959,6 +1053,7 @@ static void status_rows(emu_json_t *j)
     }
     emu_json_row(j, "Palette", pal);
 
+sound:;
     /* The YM2149's channels sounding (2 MHz / 16 / period), the DMA sound,
      * the LMC1992's volume
      */
@@ -1056,7 +1151,8 @@ static void status_rows(emu_json_t *j)
              tm.tm_year + 1900, tm.tm_mon + 1, tm.tm_mday, tm.tm_hour, tm.tm_min, tm.tm_sec);
     emu_json_row(j, "IKBD", text);
 
-    n = snprintf(text, sizeof(text), "A:, B: WD1772 (.ST, .MSA, .STX); ACSI 0, SCSI 0, 1 (.IMG, .HD: an NCR 5380)");
+    n = snprintf(text, sizeof(text), falcon() ? "A:, B: WD1772 (.ST, .MSA, .STX); IDE and SCSI not yet" :
+                 "A:, B: WD1772 (.ST, .MSA, .STX); ACSI 0, SCSI 0, 1 (.IMG, .HD: an NCR 5380)");
     if (s_cfg.hd_path != NULL) {
         snprintf(text + n, sizeof(text) - n,
                  "; %c: the data folder (GEMDOS, through the emulator's cartridge EMUDRIVE.TOS)", st_hd_drive());
@@ -1066,7 +1162,14 @@ static void status_rows(emu_json_t *j)
     n = 0;
     text[0] = 0;
     for (int i = 0; i < SERIAL_LINES && n < sizeof(text); i++) {
-        n += snprintf(text + n, sizeof(text) - n, "%s%s: 127.0.0.1:%d%s", i ? "; " : "", s_lines[i].name,
+        /* (the Falcon's ports are the SCC's: B its Modem, A its LAN; its
+         * MFP's USART has no connector, its second MFP none) */
+        const char *name = !falcon() ? s_lines[i].name : s_lines[i].mfp ? NULL :
+                           s_lines[i].channel ? "Modem (SCC B)" : "LAN (SCC A)";
+        if (name == NULL) {
+            continue;
+        }
+        n += snprintf(text + n, sizeof(text) - n, "%s%s: 127.0.0.1:%d%s", n ? "; " : "", name,
                       s_lines[i].port, s_listen[i] < 0 ? " (not open)" : s_client[i] >= 0 ? " (connected)" : "");
     }
     emu_json_row(j, "Serial", text);
@@ -1138,10 +1241,9 @@ static void console_info(char *buf, size_t len)
  *   m <dx> <dy> <btn>  move the mouse, btn bit 0 left, bit 1 right
  *   j <hex>            joystick in port 1, held until the next j: bit 0 up, 1 down,
  *                      2 left, 3 right, 7 fire
- *   R <model> <tos> <ram KB>  restart as model 0 ST, 1 STE, 2 Mega STE with
- *                      TOS 0 1.62, 1 2.06, 2 1.00, 3 1.02, 4 1.04, 5 2.05 and
- *                      that much RAM (what the model has); R <tos> <ram KB>: an
- *                      STE with TOS 0 1.62 or 1 2.06, as before the models
+ *   R <tos> <ST-RAM KB> <TT-RAM MB | monitor>  restart: TOS 0 3.06 UK or 1
+ *                      3.06 German a TT with that TT-RAM, 2 4.04 or 3 4.02 a
+ *                      Falcon with monitor 0 VGA, 1 RGB, 2 TV, 3 SM124
  *   T <text>           type it (\n Return), after what's still being typed
  */
 static bool console_command(const char *line)
@@ -1183,24 +1285,38 @@ static bool console_command(const char *line)
         st_ikbd_joystick(1, strtoul(line + 1, NULL, 16));
         return true;
     case 'R': {
-        /* R <tos> <ST-RAM KB> <TT-RAM MB>: restart as that (TOS 0 3.06 UK,
-         * 1 3.06 German; one the rows have)
+        /* R <tos> <ST-RAM KB> <TT-RAM MB | monitor>: restart as that, the
+         * TOS saying the model (0 3.06 UK, 1 3.06 German: a TT with that
+         * TT-RAM; 2 4.04, 3 4.02: a Falcon with that monitor, 0 VGA, 1 RGB,
+         * 2 TV, 3 SM124); sizes the rows have
          */
-        int tos = 0, st_kb = 0, tt_mb = -1, n, k;
-        if (sscanf(line + 1, "%d %d %d", &tos, &st_kb, &tt_mb) != 3 || tos < 0 || tos >= TOS_IMAGES) {
+        int tos = 0, st_kb = 0, last = -1, n, k;
+        if (sscanf(line + 1, "%d %d %d", &tos, &st_kb, &last) != 3 || tos < 0 || tos >= TOS_IMAGES) {
             return true;
         }
-        const uint16_t *st_list = settings_st_ram(&n);
+        int model = tos >= TOS_404 ? SETTINGS_MODEL_FALCON : SETTINGS_MODEL_TT;
+        const uint16_t *st_list = settings_st_ram(model, &n);
         for (k = 0; k < n && st_list[k] != st_kb; k++) {
         }
-        bool st_ok = k < n;
-        const uint16_t *tt_list = settings_tt_ram(&n);
-        for (k = 0; k < n && tt_list[k] != tt_mb; k++) {
+        bool ok = k < n;
+        if (model == SETTINGS_MODEL_TT) {
+            const uint16_t *tt_list = settings_tt_ram(model, &n);
+            for (k = 0; k < n && tt_list[k] != last; k++) {
+            }
+            ok &= k < n;
+        } else {
+            ok &= last >= 0 && last < SETTINGS_MONITORS;
         }
-        if (st_ok && k < n) {
-            settings.tos = tos;
-            settings.st_ram_kb = st_kb;
-            settings.tt_ram_mb = tt_mb;
+        if (ok) {
+            settings.model = model;
+            if (model == SETTINGS_MODEL_FALCON) {
+                settings.falcon_tos = tos;
+                settings.monitor = last;
+            } else {
+                settings.tos = tos;
+                settings.tt_ram_mb = last;
+            }
+            settings_set_ram_kb(st_kb);
             settings_save();
             emu_restart();
         }
@@ -1214,7 +1330,7 @@ static bool console_command(const char *line)
 /* ---- The machine ---- */
 
 static const emu_machine_t machine = {
-    .name = "Atari TT",
+    .name = "Atari TT and Falcon",
     .short_name = "TT",
     .view_width = 960,
     .scale = EMU_SCALE_NEAREST,
@@ -1238,6 +1354,7 @@ static const emu_machine_t machine = {
     .gamepad = gamepad,
     .choices = choices,
     .choice_count = sizeof(choices) / sizeof(choices[0]),
+    .choice_names = choice_names,
     .disks = &disks,
     .status = status,
     .console_info = console_info,
