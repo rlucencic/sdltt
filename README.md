@@ -13,6 +13,8 @@ window, sound, setup screen, web page and console are
 
 - A TT030: a 68030 at 32 MHz with the 68882, 2 to 10 MB of ST-RAM and up
   to 256 MB of TT-RAM, TOS 3.06 to its desktop.
+- A real TT's speed: its memories' wait states and the 68030's caches,
+  fitted to GEMBench's results from two real TTs.
 - Every TT resolution, switchable from the desktop's Set Preferences as on
   a multisync monitor: ST Low, ST Medium, ST High, TT Low (320 × 480, 256
   colours), TT Medium (640 × 480, 16 colours) and TT High (1280 × 960,

@@ -69,6 +69,14 @@ Checked (2026-12-17): the TT's own video timing (esp32ste's CLAUDE.md):
 sdltt headless at 100%, 60.0 frames a second, the emulation 25% of a
 core; only changed lines redrawn (line keys).
 
+Checked (2026-12-17): the memories' timing and the 68030's caches
+(esp32ste's CLAUDE.md, "The TT's memory timing"): GEMBench 6.31 in the
+host by script, against its sets from two real TTs: every test but Float
+Math within 0.88-1.12 (0.42 of the real time on average before); sdltt
+headless 100%, 60 frames a second, the emulation 17% of a core. Built
+with `M68K_FETCH_CALLBACKS` (esp32emu's Musashi; esp32ste's mem.c won't
+build without it).
+
 Checked (2026-12-17): Modem 1 and Serial 1 (esp32ste's CLAUDE.md, "the
 MFPs' USARTs"): sdltt headless with an AUTO probe on the data folder, two
 clients on 2330 and 2333: "Hi" came out of Modem 1 and "S1" out of Serial
