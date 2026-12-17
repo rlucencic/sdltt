@@ -117,7 +117,8 @@ void settings_load(void)
     settings.falcon_ram_kb = 4096;
     settings.tt_ram_mb = 4;
     settings.monitor = SETTINGS_MONITOR_VGA;
-    settings.falcon_fpu = 0;
+    settings.tt_fpu = SETTINGS_FPU_68882;
+    settings.falcon_fpu = SETTINGS_FPU_NONE;
     settings.resolution = -1;
     settings.floppy = SETTINGS_FLOPPY_AUTO;
     settings.nvram_valid = false;
@@ -156,8 +157,14 @@ void settings_load(void)
     if (nvs_get_u8(h, "monitor", &u8) == ESP_OK && u8 < SETTINGS_MONITORS) {
         settings.monitor = u8;
     }
-    if (nvs_get_u8(h, "falcon_fpu", &u8) == ESP_OK && u8 <= 1) {
+    if (nvs_get_u8(h, "tt_fpu", &u8) == ESP_OK && (u8 == SETTINGS_FPU_68881 || u8 == SETTINGS_FPU_68882)) {
+        settings.tt_fpu = u8;
+    }
+    /* (the Falcon's chip; before 2026-12-17 "falcon_fpu", 1 its 68882) */
+    if (nvs_get_u8(h, "falcon_fpu_chip", &u8) == ESP_OK && u8 <= SETTINGS_FPU_68882) {
         settings.falcon_fpu = u8;
+    } else if (nvs_get_u8(h, "falcon_fpu", &u8) == ESP_OK && u8 <= 1) {
+        settings.falcon_fpu = u8 ? SETTINGS_FPU_68882 : SETTINGS_FPU_NONE;
     }
     if (nvs_get_i8(h, "rez", &i8) == ESP_OK && i8 >= -1 && i8 <= 2) {
         settings.resolution = i8;
@@ -191,7 +198,8 @@ void settings_save(void)
     nvs_set_u16(h, "falcon_ram_kb", settings.falcon_ram_kb);
     nvs_set_u16(h, "tt_ram_mb", settings.tt_ram_mb);
     nvs_set_u8(h, "monitor", settings.monitor);
-    nvs_set_u8(h, "falcon_fpu", settings.falcon_fpu);
+    nvs_set_u8(h, "tt_fpu", settings.tt_fpu);
+    nvs_set_u8(h, "falcon_fpu_chip", settings.falcon_fpu);
     nvs_set_i8(h, "rez", settings.resolution);
     nvs_set_u8(h, "floppy", settings.floppy);
     if (settings.nvram_valid) {
@@ -217,4 +225,9 @@ const char *settings_tos_partition(void)
 const char *settings_tos_name(int tos)
 {
     return tos >= 0 && tos < TOS_IMAGES ? names[tos] : "TOS";
+}
+
+int settings_fpu(void)
+{
+    return falcon() ? settings.falcon_fpu : settings.tt_fpu;
 }

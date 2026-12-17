@@ -143,7 +143,7 @@ the boards or the Pi.
 
 ## Setup page (the user's request, 2026-12-17)
 
-1. The FPU row: the TT a choice of a 68881 or a 68882 (a 68882 only
+1. (2026-12-17, done) The FPU row: the TT a choice of a 68881 or a 68882 (a 68882 only
    now, "built in"), the Falcon None, a 68881 or a 68882 (None or a 68882
    now). The core has both chips (Musashi's `m68k_set_fpu()` 1 or 2: FSAVE
    frames and instruction times differ); `st_config_t.falcon_fpu` becomes

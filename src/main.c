@@ -536,7 +536,8 @@ static bool start(void)
     s_cfg.start_hz = ST_START_AS_TOS;
     s_cfg.model = models[settings.model < SETTINGS_MODELS ? settings.model : SETTINGS_MODEL_TT];
     s_cfg.falcon_monitor = monitors[settings.monitor < SETTINGS_MONITORS ? settings.monitor : SETTINGS_MONITOR_VGA];
-    s_cfg.falcon_fpu = settings.falcon_fpu != 0;
+    static const st_fpu_t fpus[] = { ST_FPU_NONE, ST_FPU_68881, ST_FPU_68882 };
+    s_cfg.fpu = fpus[settings_fpu() <= SETTINGS_FPU_68882 ? settings_fpu() : SETTINGS_FPU_68882];
     s_cfg.max_cpu_speed = 0;
 
     bool ok =s_cfg.ram != NULL && s_cfg.rom != NULL && st_init(&s_cfg);
@@ -733,8 +734,8 @@ static const char *const tt_tt_ram_names[] = { "None", "4 MB", "16 MB", "64 MB",
 static const char *const falcon_tt_ram_names[] = { "None", "" };
 static const char *const tt_monitor_names[] = { "Multisync\nevery TT mode", "" };
 static const char *const falcon_monitor_names[] = { "VGA", "RGB", "TV", "SM124\nmonochrome", "" };
-static const char *const tt_fpu_names[] = { "68882\nbuilt in", "" };
-static const char *const falcon_fpu_names[] = { "None", "68882\nin the socket", "" };
+static const char *const tt_fpu_names[] = { "68881", "68882", "" };                  /* (SETTINGS_FPU_* - 1) */
+static const char *const falcon_fpu_names[] = { "None", "68881", "68882", "" };      /* (SETTINGS_FPU_*) */
 
 static int model_get(void)
 {
@@ -832,15 +833,20 @@ static void monitor_set(int i)
     }
 }
 
+/* The FPU: the TT a 68881 or a 68882 (the user's call, 2026-12-17: the
+ * TT came with either), the Falcon's socket empty, a 68881 or a 68882 */
 static int fpu_get(void)
 {
-    return falcon() ? settings.falcon_fpu : 0;
+    return falcon() ? settings.falcon_fpu : settings.tt_fpu - SETTINGS_FPU_68881;
 }
 
 static void fpu_set(int i)
 {
-    if (falcon() && i >= 0 && i <= 1) {
+    if (falcon() && i >= SETTINGS_FPU_NONE && i <= SETTINGS_FPU_68882) {
         settings.falcon_fpu = (uint8_t)i;
+        settings_save();
+    } else if (!falcon() && i >= 0 && i <= 1) {
+        settings.tt_fpu = (uint8_t)(SETTINGS_FPU_68881 + i);
         settings_save();
     }
 }
@@ -1134,12 +1140,14 @@ static void status_rows(emu_json_t *j)
         snprintf(ram, sizeof(ram), "%u MB ST-RAM", ram_kb / 1024);
         snprintf(text, sizeof(text), "Atari Falcon030: a 68030 at %.0f MHz%s, %s, the Videl on a%s %s monitor, "
                  "the DSP56001, the sound matrix, YM2149, the blitter, the SCC, the MC146818, IDE, SCSI", mhz,
-                 settings.falcon_fpu ? " with a 68882" : "", ram,
+                 settings.falcon_fpu == SETTINGS_FPU_68882 ? " with a 68882" :
+                 settings.falcon_fpu == SETTINGS_FPU_68881 ? " with a 68881" : "", ram,
                  settings.monitor == SETTINGS_MONITOR_RGB ? "n" : "", monitor[settings.monitor % SETTINGS_MONITORS]);
     } else {
         snprintf(ram, sizeof(ram), "%u MB ST-RAM, %u MB TT-RAM", ram_kb / 1024, (unsigned)(s_cfg.tt_ram_size >> 20));
-        snprintf(text, sizeof(text), "Atari TT030: a 68030 at %.0f MHz with a 68882, %s, YM2149, DMA sound, "
-                 "a second MFP, the SCC, the MC146818, SCSI", mhz, ram);
+        snprintf(text, sizeof(text), "Atari TT030: a 68030 at %.0f MHz with a %s, %s, YM2149, DMA sound, "
+                 "a second MFP, the SCC, the MC146818, SCSI", mhz,
+                 settings.tt_fpu == SETTINGS_FPU_68881 ? "68881" : "68882", ram);
     }
     emu_json_row(j, "System", text);
 

@@ -39,7 +39,8 @@ window, sound, setup screen, web page and console are
   through the ADC, up to 49 kHz 16-bit stereo); two IDE hard
   disks and a SCSI one (the same images as the TT's ACSI and SCSI ones);
   the blitter, the SCC's Modem and LAN ports (2331, 2332); no FPU, as a
-  stock Falcon, or a 68882 in its socket (the FPU row).
+  stock Falcon, or a 68881 or 68882 in its socket (the FPU row; the TT a
+  68881 or its 68882).
 - A real Falcon's speed: its memory's wait states and the blitter's 16
   MHz, fitted to GEMBench's results from a real Falcon; the Videl's share
   of the bus in each video mode, fitted to CoreMark's (true colour costs

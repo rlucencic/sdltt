@@ -12,6 +12,9 @@ enum { SETTINGS_MODEL_TT, SETTINGS_MODEL_FALCON, SETTINGS_MODELS };
  */
 enum { TOS_306, TOS_306_DE, TOS_404, TOS_402, TOS_IMAGES };
 
+/* The 68030's coprocessor (the FPU row; the core's st_fpu_t) */
+enum { SETTINGS_FPU_NONE, SETTINGS_FPU_68881, SETTINGS_FPU_68882 };
+
 /* The Falcon's monitors (the Monitor row; the core's st_falcon_monitor_t) */
 enum { SETTINGS_MONITOR_VGA, SETTINGS_MONITOR_RGB, SETTINGS_MONITOR_TV, SETTINGS_MONITOR_MONO, SETTINGS_MONITORS };
 
@@ -27,7 +30,8 @@ typedef struct {
     uint16_t falcon_ram_kb; /* the Falcon's: 1024, 4096 or 14336 */
     uint16_t tt_ram_mb;     /* 0, 4, 16, 64, 128, 256 */
     uint8_t monitor;        /* the Falcon's: SETTINGS_MONITOR_* */
-    uint8_t falcon_fpu;     /* a 68882 in the Falcon's socket (0 none, a stock one's; 1) */
+    uint8_t tt_fpu;         /* the TT's: SETTINGS_FPU_68881 or _68882 */
+    uint8_t falcon_fpu;     /* the Falcon's socket: SETTINGS_FPU_* (none: a stock one's) */
     int8_t resolution;      /* last desktop resolution, -1 none (the ST's 0-2; the TT's later) */
     uint8_t floppy;         /* floppy timing: SETTINGS_FLOPPY_FAST, _AUTO, _REAL */
     /* The MC146818 across runs, each machine's own: its NVRAM (registers
@@ -62,3 +66,6 @@ uint8_t *settings_nvram(bool **valid);
 /* The chosen TOS's image name (tos306, tos404, ...), and its "TOS 3.06 (UK)" */
 const char *settings_tos_partition(void);
 const char *settings_tos_name(int tos);
+
+/* The chosen model's FPU: SETTINGS_FPU_* */
+int settings_fpu(void);
