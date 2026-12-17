@@ -304,6 +304,13 @@ static void every_second(void)
  * sends is queued for the TT's receiver. Modem 1's DCD and CTS are on while
  * a client is connected. Polled on the emulation task before each frame
  * (the core's tx callbacks come on that task too).
+ *
+ * SDLTT_SLIP=<modem1|modem2|serial1|serial2> puts that line on a SLIP link
+ * into a network of its own (esp32emu's usernet, as the LAN card's:
+ * 192.0.2.0/24, the TT at .15, the gateway .2 this computer, DNS .3)
+ * instead of its TCP port: STinG and the other stacks of a serial port
+ * reach the network, the Falcon too (Modem 1 is a TT's only: the
+ * Falcon's port is Modem 2). STinG on TOS needs HSMODEM's drivers.
  */
 enum { SERIAL_LINES = 5 };
 enum { LINE_SCC, LINE_MFP, LINE_MIDI };
@@ -313,6 +320,37 @@ static const struct { int kind, channel, port; const char *name; } s_lines[SERIA
     { LINE_MIDI, 0, 2334, "MIDI" },
 };
 static int s_listen[SERIAL_LINES] = { -1, -1, -1, -1, -1 }, s_client[SERIAL_LINES] = { -1, -1, -1, -1, -1 };
+static usernet_t *s_slip;                       /* SDLTT_SLIP's link, on line s_slip_line */
+static int s_slip_line = -1;
+
+static void slip_log(void *ctx, const char *text)
+{
+    (void)ctx;
+    EMU_LOGW(TAG, "SLIP: %s", text);
+}
+
+static void slip_open(void)
+{
+    static const char *const names[SERIAL_LINES] = { "modem1", "modem2", "serial2", "serial1", NULL };
+    const char *spec = getenv("SDLTT_SLIP");
+    if (!spec) {
+        return;
+    }
+    for (int i = 0; names[i]; i++) {
+        if (strcmp(spec, names[i]) == 0) {
+            usernet_config_t nc = { .loopback_only = true, .log = slip_log };
+            s_slip = usernet_new(&nc);
+            if (s_slip) {
+                s_slip_line = i;
+                EMU_LOGI(TAG, "%s: a SLIP link, the TT 192.0.2.15, the gateway 192.0.2.2", s_lines[i].name);
+            } else {
+                EMU_LOGW(TAG, "SDLTT_SLIP: usernet couldn't start");
+            }
+            return;
+        }
+    }
+    EMU_LOGW(TAG, "SDLTT_SLIP: %s: not modem1, modem2, serial1 or serial2", spec);
+}
 static uint8_t s_pending[SERIAL_LINES][256];    /* received, not yet taken by the TT */
 static int s_pending_n[SERIAL_LINES];
 
@@ -323,7 +361,11 @@ static void serial_open(void)
         return;
     }
     done = true;
+    slip_open();
     for (int i = 0; i < SERIAL_LINES; i++) {
+        if (i == s_slip_line) {
+            continue;
+        }
         int fd = socket(AF_INET, SOCK_STREAM, 0);
         int one = 1;
         setsockopt(fd, SOL_SOCKET, SO_REUSEADDR, &one, sizeof(one));
@@ -345,6 +387,10 @@ static void serial_open(void)
 static void line_out(int kind, int channel, uint8_t byte)
 {
     for (int i = 0; i < SERIAL_LINES; i++) {
+        if (i == s_slip_line && s_lines[i].kind == kind && s_lines[i].channel == channel) {
+            usernet_slip_from_guest(s_slip, byte);
+            continue;
+        }
         if (s_lines[i].kind == kind && s_lines[i].channel == channel && s_client[i] >= 0) {
             (void)send(s_client[i], &byte, 1, 0);   /* (a full socket drops it: a line has no flow control here) */
         }
@@ -378,6 +424,15 @@ static bool line_in(int i, uint8_t byte)
 static void serial_poll(void)
 {
     serial_open();
+    if (s_slip) {                               /* (its bytes as the line's receiver takes them) */
+        struct timespec t;
+        clock_gettime(CLOCK_MONOTONIC, &t);
+        usernet_poll(s_slip, (uint32_t)((uint64_t)t.tv_sec * 1000u + (uint64_t)t.tv_nsec / 1000000u));
+        int b;
+        while ((b = usernet_slip_peek(s_slip)) >= 0 && line_in(s_slip_line, (uint8_t)b)) {
+            usernet_slip_pop(s_slip);
+        }
+    }
     for (int i = 0; i < SERIAL_LINES; i++) {
         if (s_listen[i] >= 0 && s_client[i] < 0) {
             int c = accept(s_listen[i], NULL, NULL);
@@ -410,7 +465,7 @@ static void serial_poll(void)
         memmove(s_pending[i], s_pending[i] + k, s_pending_n[i] - k);
         s_pending_n[i] -= k;
     }
-    st_tt_modem1_carrier(s_client[0] >= 0);     /* (each frame: a reset puts the MFP's lines back) */
+    st_tt_modem1_carrier(s_client[0] >= 0 || s_slip_line == 0);     /* (each frame: a reset puts the MFP's lines back) */
 }
 
 /* ---- The TT's VME LAN card (Riebl's, esp32ste's tt_vme.c) on esp32emu's

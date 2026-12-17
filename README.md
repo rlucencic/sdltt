@@ -28,7 +28,10 @@ window, sound, setup screen, web page and console are
   RIEBLTT.XIF finds it.
 - All four serial ports and MIDI as TCP ports on 127.0.0.1: Modem 1 on
   2330, Modem 2 on 2331, Serial 2 on 2332, Serial 1 on 2333, MIDI on 2334
-  (`nc 127.0.0.1 2330`).
+  (`nc 127.0.0.1 2330`). Or one of them as a SLIP link to the same kind of
+  network (`SDLTT_SLIP=modem1`, `modem2`, `serial1` or `serial2`; the TT
+  192.0.2.15, the gateway 192.0.2.2): STinG pings over it on the TT (with
+  HSMODEM's drivers); the Falcon's Modem port is `modem2`.
 - A Falcon030 (the setup screen's Model row): a 68030 at 16 MHz, 1, 4 or
   14 MB, TOS 4.04 or 4.02 to its desktop, on a VGA, RGB, TV or SM124
   monitor (the Monitor row). The Videl's modes all shown: 2, 4, 16 and 256
