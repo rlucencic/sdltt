@@ -97,8 +97,11 @@ The user's request (2026-12-17): "continue 1 to 8", with their software
    in true colour; here 6.50 and 5.38 on VGA). Left: Float Math with the
    68882 (1.42 of the FALCON30 set's; the socket's documented 16 MHz is
    ours, so not fitted).
-5. The TT's Timer B in ST Low: each of a line's two scan lines counted
-   (400 a frame), a real TT's count unchecked, as is TT High's 71 Hz.
+5. The TT's Timer B in ST Low and Medium (2026-12-17, done): one event a
+   picture line, at a doubled line's second scan line (200 a frame; 400
+   before): Alive 6's TT article ("a HBL interrupt is only executed after
+   each line has been drawn twice") and Hatari's TT agree; no real TT
+   measured.
 6. The TT's SCC DMA (registers only).
 7. A VME card (its spaces bus errors now).
 8. The macOS mouse fix (sdlemu 743fc1b) tried on another machine.

@@ -152,3 +152,8 @@ Checked (2026-12-17): the Videl's share of the bus (esp32ste's CLAUDE.md,
 "The memory timing"): CoreMark 1.0 in the host by script in six modes,
 against a real Falcon's ST High and true colour results; sdltt's Falcon
 headless at 100%, the emulation 10% of a core.
+
+Checked (2026-12-17): the TT's Timer B in ST Low (esp32ste's CLAUDE.md,
+"The TT's video timing"): the host's AUTO probe 200 events a frame in ST
+Low, 480 in TT Medium, 960 in TT High; TOS 3.06 to its desktop,
+`ST_KEYCHECK` with no missed line.
