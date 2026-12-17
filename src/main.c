@@ -1080,6 +1080,31 @@ sound:;
     if (!sounding && n < sizeof(text)) {
         n += snprintf(text + n, sizeof(text) - n, " silent");
     }
+    if (falcon() && n < sizeof(text)) {
+        /* The Falcon's sound matrix: what plays, at what rate, into the DAC */
+        static const char *const sources[4] = { "DMA", "the DSP", "the external input", "the ADC" };
+        st_falcon_sound_t fsnd;
+        st_falcon_sound_status(&fsnd);
+        if (fsnd.play && n < sizeof(text)) {
+            n += snprintf(text + n, sizeof(text) - n, "; DMA %.1f kHz %s%s, %d track%s%s", fsnd.rate / 1000.0,
+                          fsnd.bits16 ? "16-bit" : fsnd.mono ? "8-bit mono" : "8-bit", fsnd.bits16 || !fsnd.mono ? " stereo" : "",
+                          fsnd.tracks, fsnd.tracks > 1 ? "s" : "", fsnd.play_loop ? ", looping" : "");
+        } else if (n < sizeof(text)) {
+            n += snprintf(text + n, sizeof(text) - n, "; DMA off");
+        }
+        if (fsnd.record && n < sizeof(text)) {
+            n += snprintf(text + n, sizeof(text) - n, ", recording");
+        }
+        if (fsnd.dsp_connected && n < sizeof(text)) {
+            n += snprintf(text + n, sizeof(text) - n, "; the DSP's SSI at %.1f kHz", fsnd.dsp_rate / 1000.0);
+        }
+        if (n < sizeof(text)) {
+            n += snprintf(text + n, sizeof(text) - n, "; the DAC hears %s%s%s", sources[fsnd.dac_source & 3],
+                          (fsnd.codec_in & 1) && fsnd.adc_in ? " and the YM" : "", fsnd.codec_in & 2 ? "" : " (muted)");
+        }
+        emu_json_row(j, "Sound", text);
+        goto sound_done;
+    }
     if ((a.dma_control & 1) && n < sizeof(text)) {
         static const char *const rates[4] = { "6.3", "12.5", "25", "50" };
         n += snprintf(text + n, sizeof(text) - n, "; DMA %s kHz %s%s", rates[a.dma_mode & 3],
@@ -1095,6 +1120,7 @@ sound:;
         snprintf(text + n, sizeof(text) - n, a.mix == 2 ? "; YM off" : "; YM at -12 dB");
     }
     emu_json_row(j, "Sound", text);
+sound_done:;
 
     /* What the 68000 takes (HBL 2, VBL 4, the MFP 6) and the MFP's
      * enabled channels; the RS-232 ones as one

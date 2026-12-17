@@ -101,3 +101,8 @@ Checked (2026-12-17): the Falcon's DSP56001 (esp32ste's CLAUDE.md): sdltt
 headless with an AUTO probe on the data folder: TOS 4.04's Dsp_ExecBoot,
 Dsp_DoBlock and Dsp_IOStream all right; 100%, the emulation 12% of a
 core. sdltt links esp32emu's `dsp56k` (`sdlemu_add_cores()`).
+
+Checked (2026-12-17): the Falcon's sound system (esp32ste's CLAUDE.md):
+sdltt headless with an AUTO probe playing DMA through the DSP to the DAC
+and DMA record for 10 s: 99-100%, the emulation 18% of a core, the
+recorded words exact, the web page's Sound row showing the matrix.

@@ -28,11 +28,11 @@ window, sound, setup screen, web page and console are
   monitor (the Monitor row). The Videl's modes all shown: 2, 4, 16 and 256
   colours and true colour, 320 or 640 wide, interlace, line doubling,
   overscan, the ST-compatible modes; the DSP56001 (TOS's DSP calls, its
-  bootstrap, its interrupts); the blitter, the SCC's Modem and LAN ports
-  (2331, 2332).
+  bootstrap, its interrupts); the sound matrix (DMA play and record, the
+  DSP's serial port, the codec, up to 49 kHz 16-bit stereo); the blitter,
+  the SCC's Modem and LAN ports (2331, 2332).
 
-Not yet on the Falcon: its sound system (and so the DSP's audio), IDE
-and SCSI (`TODO.md`).
+Not yet on the Falcon: IDE and SCSI (`TODO.md`).
 
 ## Building
 

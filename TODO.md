@@ -55,13 +55,14 @@ Done (esp32ste's core, `ST_MODEL_FALCON`, its CLAUDE.md "The Falcon"):
    bit 4, 32K words (X: the upper 16K, Y: the lower, P: all), run beside
    the 68030 at 32 MHz; TOS's Dsp_ExecBoot, Dsp_DoBlock and Dsp_IOStream
    checked.
+3. The sound system (2026-12-17): the matrix, DMA play and record (8 and
+   16 bits, up to 4 stereo tracks, both clocks' dividers and the STE's
+   rates), the DSP's SSI slot by slot, the codec's adder, gains and
+   attenuation with the YM through the ADC; SNDINT and Timer A; the
+   output at 50066 Hz; the web page's Sound row.
 
 Next:
 
-3. The sound system: the matrix ($FF8930-$FF8943), DMA play and record
-   (8 and 16 bits, up to 4 stereo tracks, the 25.175 MHz clock's
-   dividers), the DSP's SSI, the CODEC; GPIP 7 (SNDINT) and Timer A;
-   sdltt's audio.
 4. IDE at $F00000 (TOS probes $F00039: a bus error now, no drive), images.
 5. SCSI through the DMA chip ($FF8606 bit 3 selecting the NCR 5380: the
    TT's tt_scsi.c's 5380), images on the Falcon's SCSI bus.
@@ -70,4 +71,6 @@ Next:
 7. The Linux PC and the Pi.
 
 Later: the HD floppy ($FF860E: 1.44 MB disks), an FPU in the socket,
-the DSP's port connector, MIDI.
+the DSP's port connector, MIDI; the matrix's handshake modes, the
+microphone, the YM into the DSP and DMA record; the YM's level against
+DMA's on a real Falcon.
