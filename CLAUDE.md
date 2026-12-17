@@ -73,7 +73,9 @@ Checked (2026-12-17): the memories' timing and the 68030's caches
 (esp32ste's CLAUDE.md, "The TT's memory timing"): GEMBench 6.31 in the
 host by script, against its sets from two real TTs: every test but Float
 Math within 0.88-1.12 (0.42 of the real time on average before); sdltt
-headless 100%, 60 frames a second, the emulation 17% of a core. Built
+headless 100%, 60 frames a second, the emulation 17% of a core; Float
+Math too once Musashi had the 68882's own times (0.71 and 1.07 of the
+two machines, which differ by 40% there). Built
 with `M68K_FETCH_CALLBACKS` (esp32emu's Musashi; esp32ste's mem.c won't
 build without it).
 
