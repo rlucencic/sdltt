@@ -85,7 +85,7 @@ The user's request (2026-12-17): "continue 1 to 8", with their software
    sync); 3 left: Eko System (a 68030/DSP deadlock at its first scene
    change), Super Bomber Man (calls into TOS's data), Graoumf Tracker
    ("Error 026"); Gloop's last 3D object not drawn. TT programs and
-   TOSEC's Falcon floppies not run yet.
+   TOSEC's Falcon floppies since (the second list, item 2).
 3. The sound system's gaps (2026-12-17, done): the handshake from DMA play
    to the DSP (NoCrew's MP2 player plays), the ADC as a source (the YM to
    DMA record, the DSP and the DAC through the matrix; the microphone
@@ -110,7 +110,10 @@ The user's request (2026-12-17): "continue 1 to 8", with their software
    esp32emu's, from esp32sun) at FreeMiNT's addresses, on usernet in
    sdltt; FreeMiNT 1.18's RIEBLTT.XIF finds it (FreeMiNT runs on the TT
    since Musashi's line 1111 fix for coprocessors 2-7). MiNT-Net's tools
-   over it work since the second list (item 3). Left: STinG.
+   over it work since the second list (item 3). STinG (2026-12-17,
+   done): version 1.06 has only serial links, so over SLIP into usernet
+   (esp32emu's SLIP line, `SDLTT_SLIP=<line>`): with HSMODEM's drivers
+   its PING to the gateway gets every reply (esp32ste's CLAUDE.md).
 8. The macOS mouse fix (sdlemu 743fc1b) tried on another machine.
 
 Later: the YM's level against DMA's on a real Falcon.
@@ -129,7 +132,11 @@ the boards or the Pi.
    loop's start).
 2. TT software (2026-12-17, done): 22 GEM applications and checkers from
    the TCE CD on the TT (TOS 3.06, TT Medium): all start; no fault of
-   ours found. No TT-only set in TOSEC; games and demos not surveyed.
+   ours found. No TT-only set in TOSEC; then (the same day) TOSEC's
+   Falcon PD floppies (25 programs from drive A, all as in Hatari) and
+   its few TT titles (TT Wars, Devpac TT, TT-Artist, SMC; InShape's
+   IS_SHADE found a missing FPU addressing mode: esp32emu's Musashi patch
+   0036).
 3. FreeMiNT with XaAES (2026-12-17, done): FreeMiNT 1.18 on an AHDI disk
    boots to XaAES on the TT (SCSI 0) and the Falcon (IDE 0); the TT's
    SCSI DMA kept a transfer's tail in its residue for it (AHDI's merge
