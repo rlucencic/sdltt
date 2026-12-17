@@ -157,3 +157,7 @@ Checked (2026-12-17): the TT's Timer B in ST Low (esp32ste's CLAUDE.md,
 "The TT's video timing"): the host's AUTO probe 200 events a frame in ST
 Low, 480 in TT Medium, 960 in TT High; TOS 3.06 to its desktop,
 `ST_KEYCHECK` with no missed line.
+
+Checked (2026-12-17): the TT's SCC DMA controller (esp32ste's CLAUDE.md,
+the SCC): an AUTO probe in the host received and sent by DMA through SCC
+A; sdltt builds with no warnings.
