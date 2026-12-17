@@ -136,3 +136,8 @@ Checked (2026-12-17): high-density floppies (esp32ste's CLAUDE.md): a
 1.44 MB disk made by a script (FAT12, 18 sectors, an AUTO probe and a 20
 KB file) in A: from the data folder's `tt/`, the Falcon and the TT boot
 from it and read and write the file right, headless, 99-100%.
+
+Checked (2026-12-17): real Falcon programs (esp32ste's CLAUDE.md, "Real
+Falcon programs"): a survey in tt_host of 47 from the user's TCE Falcon 030
+Power CDs, Hatari's Falcon on the Linux PC the reference; sdltt builds
+with no warnings with the fixes (gemdos.c, mem.c, esp32emu's dsp56k).

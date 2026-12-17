@@ -36,6 +36,8 @@ window, sound, setup screen, web page and console are
   stock Falcon, or a 68882 in its socket (the FPU row).
 - A real Falcon's speed: its memory's wait states and the blitter's 16
   MHz, fitted to GEMBench's results from a real Falcon.
+- Falcon software: 47 demos, games, trackers and system checks tried;
+  most run, DSP demos among them (TODO.md lists those that don't yet).
 
 ## Building
 

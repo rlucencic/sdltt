@@ -78,8 +78,14 @@ The user's request (2026-12-17): "continue 1 to 8", with their software
 1. High-density floppies (2026-12-17, done): 1.44 MB disks on the TT and
    the Falcon, each read at its own density through $FF860E as on the
    real drives; the TT's switches say an HD drive (esp32ste's CLAUDE.md).
-2. Real Falcon and TT programs: games, demos, DSP players and system
-   checks from the CDs and TOSEC's Falcon collection; what fails fixed.
+2. Real Falcon programs (2026-12-17, done): 47 from the TCE Power CDs
+   against Hatari 2.6.1's Falcon (esp32ste's CLAUDE.md, "Real Falcon
+   programs"); three faults fixed (short program files from the folder
+   drive, the DSP port's bus time, the DSP's SSI starting at a frame
+   sync); 3 left: Eko System (a 68030/DSP deadlock at its first scene
+   change), Super Bomber Man (calls into TOS's data), Graoumf Tracker
+   ("Error 026"); Gloop's last 3D object not drawn. TT programs and
+   TOSEC's Falcon floppies not run yet.
 3. The sound system's gaps: the handshake modes, the microphone, the YM
    into the DSP and DMA record, MIDI, the DSP's port connector.
 4. Speed details: Float Math with the 68882 (1.42 of the FALCON30 set's,
