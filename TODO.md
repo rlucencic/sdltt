@@ -106,7 +106,11 @@ The user's request (2026-12-17): "continue 1 to 8", with their software
    (the manual's: pointer, count, residue, control), paced by SCC A's
    W/REQ, both ways, bus errors, GPIP 2's interrupt; checked with an AUTO
    probe. No program that uses it has been run (Atari's LAN drivers).
-7. A VME card (its spaces bus errors now).
+7. A VME card (2026-12-17, done): Riebl's VME LAN card (an Am7990 LANCE,
+   esp32emu's, from esp32sun) at FreeMiNT's addresses, on usernet in
+   sdltt; FreeMiNT 1.18's RIEBLTT.XIF finds it (FreeMiNT runs on the TT
+   since Musashi's line 1111 fix for coprocessors 2-7). Left: MiNTnet's
+   tools over it (ifconfig, ping), STinG.
 8. The macOS mouse fix (sdlemu 743fc1b) tried on another machine.
 
 Later: the YM's level against DMA's on a real Falcon.

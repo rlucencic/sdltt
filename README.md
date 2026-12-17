@@ -22,6 +22,10 @@ window, sound, setup screen, web page and console are
 - The data folder as hard disk C:, floppy images in A: and B: (720 KB and
   1.44 MB disks: both machines have high-density drives), ACSI and SCSI
   hard disk images.
+- The TT's VME bus with Riebl's LAN card (an Am7990 LANCE) on a NAT in
+  user mode (192.0.2.0/24, the gateway 192.0.2.2 this computer; ports
+  forwarded with `SDLTT_FORWARDS=<port>:<the TT's port>`): FreeMiNT's
+  RIEBLTT.XIF finds it.
 - All four serial ports and MIDI as TCP ports on 127.0.0.1: Modem 1 on
   2330, Modem 2 on 2331, Serial 2 on 2332, Serial 1 on 2333, MIDI on 2334
   (`nc 127.0.0.1 2330`).
