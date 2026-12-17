@@ -136,7 +136,10 @@ the boards or the Pi.
    Falcon PD floppies (25 programs from drive A, all as in Hatari) and
    its few TT titles (TT Wars, Devpac TT, TT-Artist, SMC; InShape's
    IS_SHADE found a missing FPU addressing mode: esp32emu's Musashi patch
-   0036).
+   0036); and 44 more of the Power CD's party demos, all as in Hatari but
+   Sexy Eyes (esp32emu's DSP core: OMR's data map one instruction late,
+   fixed) and 6 Sievert (a hang at one boot timing, as a real Falcon
+   would 1 start in 50; esp32ste's CLAUDE.md).
 3. FreeMiNT with XaAES (2026-12-17, done): FreeMiNT 1.18 on an AHDI disk
    boots to XaAES on the TT (SCSI 0) and the Falcon (IDE 0); the TT's
    SCSI DMA kept a transfer's tail in its residue for it (AHDI's merge
