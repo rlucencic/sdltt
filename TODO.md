@@ -67,14 +67,20 @@ Done (esp32ste's core, `ST_MODEL_FALCON`, its CLAUDE.md "The Falcon"):
 5. SCSI (2026-12-17): the TT's 5380 and disks behind the Falcon's DMA
    chip ($FF8604 with the mode's HDC bit, its DMA through the DMA chip),
    booting AHDI from SCSI 0, writing through DMA.
+6. The memory timing (2026-12-17): fitted to GEMBench's FALCON30 set
+   (ST-RAM, the ROM, the blitter at 16 MHz): every test but Float Math
+   within 0.93-1.09 of the real Falcon, 1.000 on average; the FPU row
+   (none, as a stock Falcon, or a 68882 in the socket: esp32emu's Musashi
+   traps FPU instructions on a 68030 without one since then).
 
 Next:
 
-6. The memory timing (16 bits at 16 MHz, the Videl's DMA) fitted to
-   GEMBench's FALCON30 set.
 7. The Linux PC and the Pi.
 
-Later: the HD floppy ($FF860E: 1.44 MB disks), an FPU in the socket,
+Later: the HD floppy ($FF860E: 1.44 MB disks), Float Math with the
+68882 (1.42 of the FALCON30 set's, whose FPU looks faster than a 16 MHz
+one: its time the cached TT's at 32 MHz), the Videl's own bus time
+against the CPU (the fit takes it in on average),
 the DSP's port connector, MIDI; the matrix's handshake modes, the
 microphone, the YM into the DSP and DMA record; the YM's level against
 DMA's on a real Falcon.

@@ -117,6 +117,7 @@ void settings_load(void)
     settings.falcon_ram_kb = 4096;
     settings.tt_ram_mb = 4;
     settings.monitor = SETTINGS_MONITOR_VGA;
+    settings.falcon_fpu = 0;
     settings.resolution = -1;
     settings.floppy = SETTINGS_FLOPPY_AUTO;
     settings.nvram_valid = false;
@@ -155,6 +156,9 @@ void settings_load(void)
     if (nvs_get_u8(h, "monitor", &u8) == ESP_OK && u8 < SETTINGS_MONITORS) {
         settings.monitor = u8;
     }
+    if (nvs_get_u8(h, "falcon_fpu", &u8) == ESP_OK && u8 <= 1) {
+        settings.falcon_fpu = u8;
+    }
     if (nvs_get_i8(h, "rez", &i8) == ESP_OK && i8 >= -1 && i8 <= 2) {
         settings.resolution = i8;
     }
@@ -187,6 +191,7 @@ void settings_save(void)
     nvs_set_u16(h, "falcon_ram_kb", settings.falcon_ram_kb);
     nvs_set_u16(h, "tt_ram_mb", settings.tt_ram_mb);
     nvs_set_u8(h, "monitor", settings.monitor);
+    nvs_set_u8(h, "falcon_fpu", settings.falcon_fpu);
     nvs_set_i8(h, "rez", settings.resolution);
     nvs_set_u8(h, "floppy", settings.floppy);
     if (settings.nvram_valid) {

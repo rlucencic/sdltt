@@ -27,6 +27,7 @@ typedef struct {
     uint16_t falcon_ram_kb; /* the Falcon's: 1024, 4096 or 14336 */
     uint16_t tt_ram_mb;     /* 0, 4, 16, 64, 128, 256 */
     uint8_t monitor;        /* the Falcon's: SETTINGS_MONITOR_* */
+    uint8_t falcon_fpu;     /* a 68882 in the Falcon's socket (0 none, a stock one's; 1) */
     int8_t resolution;      /* last desktop resolution, -1 none (the ST's 0-2; the TT's later) */
     uint8_t floppy;         /* floppy timing: SETTINGS_FLOPPY_FAST, _AUTO, _REAL */
     /* The MC146818 across runs, each machine's own: its NVRAM (registers

@@ -122,8 +122,8 @@ static void storage(bool sd)
         hd = hd_path;
     }
     s_cfg.hd_path = hd;
-    emu_set_drive_info(hd ? "Hard disk C: is the data folder (D: or later if an ACSI image boots), "
-                            "disk images in its st/"
+    emu_set_drive_info(hd ? "Hard disk C: is the data folder (D: or later if a hard disk boots), "
+                            "disk images in its tt/"
                           : "No data folder: no hard disk or disk images");
 }
 
@@ -458,6 +458,7 @@ static bool start(void)
     s_cfg.start_hz = ST_START_AS_TOS;
     s_cfg.model = models[settings.model < SETTINGS_MODELS ? settings.model : SETTINGS_MODEL_TT];
     s_cfg.falcon_monitor = monitors[settings.monitor < SETTINGS_MONITORS ? settings.monitor : SETTINGS_MONITOR_VGA];
+    s_cfg.falcon_fpu = settings.falcon_fpu != 0;
     s_cfg.max_cpu_speed = 0;
 
     bool ok =s_cfg.ram != NULL && s_cfg.rom != NULL && st_init(&s_cfg);
@@ -639,7 +640,7 @@ static void gamepad(int pad, const emu_pad_t *p)
 /* The Model row decides the System, ST-RAM, TT-RAM and Monitor rows'
  * buttons (choice_names()): each model keeps its own TOS and ST-RAM
  */
-enum { CHOICE_MODEL, CHOICE_TOS, CHOICE_ST_RAM, CHOICE_TT_RAM, CHOICE_MONITOR };
+enum { CHOICE_MODEL, CHOICE_TOS, CHOICE_ST_RAM, CHOICE_TT_RAM, CHOICE_MONITOR, CHOICE_FPU };
 
 static const char *const tt_tos_names[] = { "TOS 3.06\nUK", "TOS 3.06\nGerman", "" };
 static const char *const falcon_tos_names[] = { "TOS 4.04", "TOS 4.02", "" };
@@ -649,6 +650,8 @@ static const char *const tt_tt_ram_names[] = { "None", "4 MB", "16 MB", "64 MB",
 static const char *const falcon_tt_ram_names[] = { "None", "" };
 static const char *const tt_monitor_names[] = { "Multisync\nevery TT mode", "" };
 static const char *const falcon_monitor_names[] = { "VGA", "RGB", "TV", "SM124\nmonochrome", "" };
+static const char *const tt_fpu_names[] = { "68882\nbuilt in", "" };
+static const char *const falcon_fpu_names[] = { "None", "68882\nin the socket", "" };
 
 static int model_get(void)
 {
@@ -746,6 +749,19 @@ static void monitor_set(int i)
     }
 }
 
+static int fpu_get(void)
+{
+    return falcon() ? settings.falcon_fpu : 0;
+}
+
+static void fpu_set(int i)
+{
+    if (falcon() && i >= 0 && i <= 1) {
+        settings.falcon_fpu = (uint8_t)i;
+        settings_save();
+    }
+}
+
 static const char *const *choice_names(int i)
 {
     bool f = falcon();
@@ -758,6 +774,8 @@ static const char *const *choice_names(int i)
         return f ? falcon_tt_ram_names : tt_tt_ram_names;
     case CHOICE_MONITOR:
         return f ? falcon_monitor_names : tt_monitor_names;
+    case CHOICE_FPU:
+        return f ? falcon_fpu_names : tt_fpu_names;
     default:
         return NULL;
     }
@@ -787,6 +805,7 @@ static const emu_choice_t choices[] = {
     [CHOICE_ST_RAM] = { "ST-RAM", tt_st_ram_names, st_ram_get, st_ram_set, false },
     [CHOICE_TT_RAM] = { "TT-RAM", tt_tt_ram_names, tt_ram_get, tt_ram_set, false },
     [CHOICE_MONITOR] = { "Monitor", tt_monitor_names, monitor_get, monitor_set, false },
+    [CHOICE_FPU] = { "FPU", tt_fpu_names, fpu_get, fpu_set, false },
     { "Floppy", floppy_names, floppy_get, floppy_set, true },   /* live */
 };
 
@@ -1030,8 +1049,9 @@ static void status_rows(emu_json_t *j)
     if (falcon()) {
         static const char *const monitor[SETTINGS_MONITORS] = { "VGA", "RGB", "TV", "SM124 monochrome" };
         snprintf(ram, sizeof(ram), "%u MB ST-RAM", ram_kb / 1024);
-        snprintf(text, sizeof(text), "Atari Falcon030: a 68030 at %.0f MHz, %s, the Videl on a%s %s monitor, "
-                 "YM2149, the STE's DMA sound, the blitter, the SCC, the MC146818", mhz, ram,
+        snprintf(text, sizeof(text), "Atari Falcon030: a 68030 at %.0f MHz%s, %s, the Videl on a%s %s monitor, "
+                 "the DSP56001, the sound matrix, YM2149, the blitter, the SCC, the MC146818, IDE, SCSI", mhz,
+                 settings.falcon_fpu ? " with a 68882" : "", ram,
                  settings.monitor == SETTINGS_MONITOR_RGB ? "n" : "", monitor[settings.monitor % SETTINGS_MONITORS]);
     } else {
         snprintf(ram, sizeof(ram), "%u MB ST-RAM, %u MB TT-RAM", ram_kb / 1024, (unsigned)(s_cfg.tt_ram_size >> 20));

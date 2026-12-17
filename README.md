@@ -31,10 +31,10 @@ window, sound, setup screen, web page and console are
   bootstrap, its interrupts); the sound matrix (DMA play and record, the
   DSP's serial port, the codec, up to 49 kHz 16-bit stereo); two IDE hard
   disks and a SCSI one (the same images as the TT's ACSI and SCSI ones);
-  the blitter, the SCC's Modem and LAN ports (2331, 2332).
-
-Not yet on the Falcon: its memory's own wait states (it runs at a
-provisional speed: `TODO.md`).
+  the blitter, the SCC's Modem and LAN ports (2331, 2332); no FPU, as a
+  stock Falcon, or a 68882 in its socket (the FPU row).
+- A real Falcon's speed: its memory's wait states and the blitter's 16
+  MHz, fitted to GEMBench's results from a real Falcon.
 
 ## Building
 
