@@ -7,10 +7,12 @@
 enum { SETTINGS_MODEL_TT, SETTINGS_MODEL_FALCON, SETTINGS_MODELS };
 
 /* The TOS images, each tt/roms/<name>.img (settings_tos_partition()):
- * TOSEC's TOS 3.06, UK and German (no US one in the set), for the TT; 4.04
- * and 4.02 (both multilingual) for the Falcon
+ * TOSEC's TOS 3.06 (UK; no US one in the set) for the TT; 4.02 and 4.04
+ * (both multilingual) for the Falcon. The numbers are the settings file's
+ * and the console's `R`: 1 was the German 3.06 (gone since 2026-12-17, the
+ * user's call; a saved 1 reads as the default)
  */
-enum { TOS_306, TOS_306_DE, TOS_404, TOS_402, TOS_IMAGES };
+enum { TOS_306 = 0, TOS_404 = 2, TOS_402 = 3, TOS_IMAGES = 4 };
 
 /* The 68030's coprocessor (the FPU row; the core's st_fpu_t) */
 enum { SETTINGS_FPU_NONE, SETTINGS_FPU_68881, SETTINGS_FPU_68882 };
@@ -63,9 +65,11 @@ uint16_t settings_ram_kb(void);
 void settings_set_ram_kb(uint16_t kb);
 uint8_t *settings_nvram(bool **valid);
 
-/* The chosen TOS's image name (tos306, tos404, ...), and its "TOS 3.06 (UK)" */
+/* The chosen TOS's image name (tos306, tos404, ...), and its "TOS 3.06" */
 const char *settings_tos_partition(void);
 const char *settings_tos_name(int tos);
+/* The model a TOS belongs to, -1 none (the console's R) */
+int settings_tos_model(int tos);
 
 /* The chosen model's FPU: SETTINGS_FPU_* */
 int settings_fpu(void);

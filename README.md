@@ -59,8 +59,7 @@ build/sdltt --help
 ```
 
 TOS isn't included: put your images in the data folder's `tt/roms/` as
-`tos306.img` (or `tos306de.img`) for the TT, `tos404.img` (or
-`tos402.img`) for the Falcon.
+`tos306.img` for the TT, `tos402.img` and `tos404.img` for the Falcon.
 
 ## Licence
 

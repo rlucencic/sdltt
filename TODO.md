@@ -149,8 +149,8 @@ the boards or the Pi.
    frames and instruction times differ); `st_config_t.falcon_fpu` becomes
    an FPU type for both models, and the saved `falcon_fpu` (0/1) reads as
    None or a 68882.
-2. No German TOS: the TT's System row TOS 3.06 (UK) alone; its image
+2. (2026-12-17, done) No German TOS: the TT's System row TOS 3.06 (UK) alone; its image
    (`tos306de`) dropped from the choices and the ROM list.
-3. TOS choices sorted by version, lowest first: the Falcon's 4.02 before
+3. (2026-12-17, done) TOS choices sorted by version, lowest first: the Falcon's 4.02 before
    4.04 (the setup page's rows and the ROM list alike; the saved choice
    kept by the version it names, not its place).

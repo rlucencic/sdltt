@@ -17,8 +17,8 @@ static const uint16_t tt_st_ram[] = { 2048, 4096, 8192, 10240 };
 static const uint16_t falcon_st_ram[] = { 1024, 4096, 14336 };
 static const uint16_t tt_tt_ram[] = { 0, 4, 16, 64, 128, 256 };
 static const uint16_t falcon_tt_ram[] = { 0 };
-static const uint8_t tt_tos[] = { TOS_306, TOS_306_DE };
-static const uint8_t falcon_tos[] = { TOS_404, TOS_402 };
+static const uint8_t tt_tos[] = { TOS_306 };
+static const uint8_t falcon_tos[] = { TOS_402, TOS_404 };     /* (by version: the rows' order) */
 
 #define COUNT(a) ((int)(sizeof(a) / sizeof((a)[0])))
 
@@ -213,18 +213,28 @@ void settings_save(void)
     nvs_close(h);
 }
 
-static const char *const partitions[TOS_IMAGES] = { "tos306", "tos306de", "tos404", "tos402" };
-static const char *const names[TOS_IMAGES] = { "TOS 3.06 (UK)", "TOS 3.06 (German)", "TOS 4.04", "TOS 4.02" };
+static const char *const partitions[TOS_IMAGES] = { [TOS_306] = "tos306", [TOS_404] = "tos404", [TOS_402] = "tos402" };
+static const char *const names[TOS_IMAGES] = { [TOS_306] = "TOS 3.06", [TOS_404] = "TOS 4.04", [TOS_402] = "TOS 4.02" };
 
 const char *settings_tos_partition(void)
 {
     int tos = settings_tos();
-    return partitions[tos >= 0 && tos < TOS_IMAGES ? tos : TOS_306];
+    return partitions[tos >= 0 && tos < TOS_IMAGES && partitions[tos] ? tos : TOS_306];
 }
 
 const char *settings_tos_name(int tos)
 {
-    return tos >= 0 && tos < TOS_IMAGES ? names[tos] : "TOS";
+    return tos >= 0 && tos < TOS_IMAGES && names[tos] ? names[tos] : "TOS";
+}
+
+int settings_tos_model(int tos)
+{
+    for (int model = 0; model < SETTINGS_MODELS; model++) {
+        if (in_tos(model, (unsigned)tos)) {
+            return model;
+        }
+    }
+    return -1;
 }
 
 int settings_fpu(void)

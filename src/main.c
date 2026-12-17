@@ -726,8 +726,8 @@ static void gamepad(int pad, const emu_pad_t *p)
  */
 enum { CHOICE_MODEL, CHOICE_TOS, CHOICE_ST_RAM, CHOICE_TT_RAM, CHOICE_MONITOR, CHOICE_FPU };
 
-static const char *const tt_tos_names[] = { "TOS 3.06\nUK", "TOS 3.06\nGerman", "" };
-static const char *const falcon_tos_names[] = { "TOS 4.04", "TOS 4.02", "" };
+static const char *const tt_tos_names[] = { "TOS 3.06", "" };
+static const char *const falcon_tos_names[] = { "TOS 4.02", "TOS 4.04", "" };   /* (settings.c's order) */
 static const char *const tt_st_ram_names[] = { "2 MB", "4 MB", "8 MB", "10 MB", "" };
 static const char *const falcon_st_ram_names[] = { "1 MB", "4 MB", "14 MB", "" };
 static const char *const tt_tt_ram_names[] = { "None", "4 MB", "16 MB", "64 MB", "128 MB", "256 MB", "" };
@@ -1489,9 +1489,9 @@ static void console_info(char *buf, size_t len)
  *   m <dx> <dy> <btn>  move the mouse, btn bit 0 left, bit 1 right
  *   j <hex>            joystick in port 1, held until the next j: bit 0 up, 1 down,
  *                      2 left, 3 right, 7 fire
- *   R <tos> <ST-RAM KB> <TT-RAM MB | monitor>  restart: TOS 0 3.06 UK or 1
- *                      3.06 German a TT with that TT-RAM, 2 4.04 or 3 4.02 a
- *                      Falcon with monitor 0 VGA, 1 RGB, 2 TV, 3 SM124
+ *   R <tos> <ST-RAM KB> <TT-RAM MB | monitor>  restart: TOS 0 3.06 a TT with
+ *                      that TT-RAM, 2 4.04 or 3 4.02 a Falcon with monitor
+ *                      0 VGA, 1 RGB, 2 TV, 3 SM124
  *   T <text>           type it (\n Return), after what's still being typed
  */
 static bool console_command(const char *line)
@@ -1534,15 +1534,15 @@ static bool console_command(const char *line)
         return true;
     case 'R': {
         /* R <tos> <ST-RAM KB> <TT-RAM MB | monitor>: restart as that, the
-         * TOS saying the model (0 3.06 UK, 1 3.06 German: a TT with that
-         * TT-RAM; 2 4.04, 3 4.02: a Falcon with that monitor, 0 VGA, 1 RGB,
-         * 2 TV, 3 SM124); sizes the rows have
+         * TOS saying the model (0 3.06: a TT with that TT-RAM; 2 4.04, 3
+         * 4.02: a Falcon with that monitor, 0 VGA, 1 RGB, 2 TV, 3 SM124);
+         * sizes the rows have
          */
         int tos = 0, st_kb = 0, last = -1, n, k;
-        if (sscanf(line + 1, "%d %d %d", &tos, &st_kb, &last) != 3 || tos < 0 || tos >= TOS_IMAGES) {
+        if (sscanf(line + 1, "%d %d %d", &tos, &st_kb, &last) != 3 || settings_tos_model(tos) < 0) {
             return true;
         }
-        int model = tos >= TOS_404 ? SETTINGS_MODEL_FALCON : SETTINGS_MODEL_TT;
+        int model = settings_tos_model(tos);
         const uint16_t *st_list = settings_st_ram(model, &n);
         for (k = 0; k < n && st_list[k] != st_kb; k++) {
         }
