@@ -121,11 +121,18 @@ The user's request: "continue with the failing Falcon programs, TT
 software and FreeMiNT", tested on the Mac (the host build, sdltt), not
 the boards or the Pi.
 
-1. The failing Falcon programs. Fixed so far (esp32ste's CLAUDE.md,
-   "Real Falcon programs"): the folder drive's Fseek past a file's end,
-   its Fread counts, 8.3 names as TOS parses them, the Falcon's colours
-   line by line: Graoumf Tracker, Super Bomber Man and Obsession run.
-   Left: Eko System's deadlock, Gloop's last 3D object.
-2. TT software: a survey from the user's ATARIST folder.
-3. FreeMiNT on a hard disk image with XaAES, on the TT and the Falcon.
+1. The failing Falcon programs (2026-12-17, done for three): the folder
+   drive's Fseek past a file's end, its Fread counts, 8.3 names as TOS
+   parses them, the Falcon's colours line by line: Graoumf Tracker,
+   Super Bomber Man and Obsession run. Left: Eko System and Gloop's last
+   object, both a 68030/DSP exchange interleaved with an interrupt
+   routine's (esp32ste's CLAUDE.md has what was found).
+2. TT software (2026-12-17, done): 22 GEM applications and checkers from
+   the TCE CD on the TT (TOS 3.06, TT Medium): all start; no fault of
+   ours found. No TT-only set in TOSEC; games and demos not surveyed.
+3. FreeMiNT with XaAES (2026-12-17, done): FreeMiNT 1.18 on an AHDI disk
+   boots to XaAES on the TT (SCSI 0) and the Falcon (IDE 0); the TT's
+   SCSI DMA kept a transfer's tail in its residue for it (AHDI's merge
+   broke FreeMiNT's code). Left: a desktop program under XaAES (TeraDesk
+   isn't in the release), MiNTnet's tools over the TT's LAN card.
 

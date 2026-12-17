@@ -167,3 +167,9 @@ VME bus and a LAN card"): sdltt headless with an AUTO probe, an ARP
 request for 192.0.2.2 through the card answered by usernet's gateway;
 FreeMiNT 1.18's driver finds the card in the host build. sdltt links
 esp32emu's `am7990` and `usernet`.
+
+Checked (2026-12-17, the second list, on the Mac): Graoumf Tracker,
+Super Bomber Man and Obsession run (the folder drive's Fseek, Fread and
+8.3 names, the Falcon's colours by line); 22 GEM applications start on
+the TT; FreeMiNT 1.18 with XaAES boots from an AHDI disk on the TT (SCSI)
+and the Falcon (IDE) in the host build. sdltt builds with no warnings.
