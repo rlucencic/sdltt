@@ -29,10 +29,11 @@ window, sound, setup screen, web page and console are
   colours and true colour, 320 or 640 wide, interlace, line doubling,
   overscan, the ST-compatible modes; the DSP56001 (TOS's DSP calls, its
   bootstrap, its interrupts); the sound matrix (DMA play and record, the
-  DSP's serial port, the codec, up to 49 kHz 16-bit stereo); the blitter,
+  DSP's serial port, the codec, up to 49 kHz 16-bit stereo); two IDE hard
+  disks (the same images as the TT's ACSI and SCSI ones); the blitter,
   the SCC's Modem and LAN ports (2331, 2332).
 
-Not yet on the Falcon: IDE and SCSI (`TODO.md`).
+Not yet on the Falcon: its SCSI port (`TODO.md`).
 
 ## Building
 

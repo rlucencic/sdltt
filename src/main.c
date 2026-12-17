@@ -138,16 +138,37 @@ bool st_host_disk_free(const char *path, uint64_t *total, uint64_t *free_bytes)
  * Count an image at insert while emulation is paused, and between frames
  * once its write count has settled. The data folder is queried separately.
  */
-/* The drives: A:, B:, ACSI 0, SCSI 0, SCSI 1 (sdlemu's drive pages take
- * five; the core has ACSI 1 and SCSI 2-6 too)
+/* The drives: A:, B:, then the TT's ACSI 0, SCSI 0, SCSI 1 or the
+ * Falcon's IDE 0, IDE 1, SCSI 0 (sdlemu's drive pages take five; the core
+ * has ACSI 1 and SCSI 2-6 too)
  */
 enum { FLOPPIES = 2, ACSI_DRIVE = 2, SCSI_DRIVE = 3, SCSI_DRIVES = 2, DRIVES = SCSI_DRIVE + SCSI_DRIVES,
        SPACE_SD = DRIVES };
 
-static bool is_scsi(int d)
+typedef enum { K_FLOPPY, K_ACSI, K_SCSI, K_IDE } slot_kind_t;
+
+/* A drive slot's bus and unit, for a model */
+static slot_kind_t slot_kind_of(int model, int d, int *unit)
 {
-    return d >= SCSI_DRIVE;
+    if (d < FLOPPIES) {
+        *unit = d;
+        return K_FLOPPY;
+    }
+    if (model == SETTINGS_MODEL_FALCON) {
+        *unit = d < FLOPPIES + ST_IDE_DEVICES ? d - FLOPPIES : 0;
+        return d < FLOPPIES + ST_IDE_DEVICES ? K_IDE : K_SCSI;
+    }
+    *unit = d == ACSI_DRIVE ? 0 : d - SCSI_DRIVE;
+    return d == ACSI_DRIVE ? K_ACSI : K_SCSI;
 }
+
+static slot_kind_t slot_kind(int d, int *unit)
+{
+    return slot_kind_of(settings.model, d, unit);
+}
+
+static const char *drive_names[DRIVES] = { "A:", "B:", "ACSI 0", "SCSI 0", "SCSI 1" };
+static void slots_follow_model(void);
 
 typedef struct {
     uint64_t free, size;
@@ -180,8 +201,10 @@ static void image_space_count(int d)
 {
     s_space[d].waiting = false;
     uint64_t f = 0, size = 0;
-    bool known = d < FLOPPIES ? st_floppy_space(d, &f, &size) :
-                 is_scsi(d) ? st_scsi_space(d - SCSI_DRIVE, &f, &size) : st_acsi_space(0, &f, &size);
+    int u;
+    slot_kind_t k = slot_kind(d, &u);
+    bool known = k == K_FLOPPY ? st_floppy_space(u, &f, &size) : k == K_SCSI ? st_scsi_space(u, &f, &size) :
+                 k == K_IDE ? st_ide_space(u, &f, &size) : st_acsi_space(0, &f, &size);
     space_set(d, known ? f : 0, known ? size : 0);
 }
 
@@ -190,13 +213,15 @@ static void disk_write_counts(uint32_t writes[DRIVES])
     st_floppy_status_t fs;
     st_acsi_status_t as;
     st_scsi_status_t ss;
+    st_ide_status_t is;
     st_floppy_status(&fs);
     st_acsi_status(&as);
     st_scsi_status(&ss);
-    memcpy(writes, fs.writes, sizeof(fs.writes));
-    writes[ACSI_DRIVE] = as.writes[0];
-    for (int i = 0; i < SCSI_DRIVES; i++) {
-        writes[SCSI_DRIVE + i] = ss.writes[i];
+    st_ide_status(&is);
+    for (int d = 0; d < DRIVES; d++) {
+        int u;
+        slot_kind_t k = slot_kind(d, &u);
+        writes[d] = k == K_FLOPPY ? fs.writes[u] : k == K_SCSI ? ss.writes[u] : k == K_IDE ? is.writes[u] : as.writes[0];
     }
 }
 
@@ -425,6 +450,7 @@ static bool start(void)
         emu_set_message("Not enough memory for the TT-RAM: see the log.");
         return false;
     }
+    slots_follow_model();                   /* (the hard disk slots' buses: the model's) */
     s_cfg.tos = tos.data;
     s_cfg.tos_size = tos.size;
     s_cfg.start_resolution = settings.resolution;
@@ -767,7 +793,6 @@ static const emu_choice_t choices[] = {
 /* ---- Disks: floppies in A: and B:, hard disk images on ACSI 0, SCSI 0 and 1 ---- */
 
 static const char *const extensions[] = { ".st", ".msa", ".stx", ".img", ".hd", NULL };
-static const char *const drive_names[DRIVES] = { "A:", "B:", "ACSI 0", "SCSI 0", "SCSI 1" };
 #define FLOPPY_BYTES 737280u
 #define MIB (1024u * 1024u)
 #define AHDI_TEMPLATE "AHDI.IMG"
@@ -832,10 +857,66 @@ static const char *disk_extension(uint32_t bytes)
     return bytes == FLOPPY_BYTES ? ".ST" : ".IMG";
 }
 
+static bool slot_insert(int model, int drive, const char *path)
+{
+    int u;
+    slot_kind_t k = slot_kind_of(model, drive, &u);
+    return k == K_FLOPPY ? st_floppy_insert(u, path) : k == K_SCSI ? st_scsi_insert(u, path) :
+           k == K_IDE ? st_ide_insert(u, path) : st_acsi_insert(0, path);
+}
+
+static void slot_eject(int model, int drive)
+{
+    int u;
+    slot_kind_t k = slot_kind_of(model, drive, &u);
+    if (k == K_SCSI) {
+        st_scsi_eject(u);
+    } else if (k == K_IDE) {
+        st_ide_eject(u);
+    } else if (k == K_ACSI) {
+        st_acsi_eject(0);
+    } else {
+        st_floppy_eject(u);
+    }
+}
+
+static const char *slot_path(int model, int drive)
+{
+    int u;
+    slot_kind_t k = slot_kind_of(model, drive, &u);
+    return k == K_SCSI ? st_scsi_path(u) : k == K_IDE ? st_ide_path(u) : k == K_ACSI ? st_acsi_path(0) :
+           st_floppy_path(u);
+}
+
+/* The hard disk slots' names for the model, and (a model changed since the
+ * images went in) each slot's image moved from its old bus to its new one
+ */
+static int s_disk_model = SETTINGS_MODEL_TT;
+
+static void slots_follow_model(void)
+{
+    bool f = falcon();
+    drive_names[2] = f ? "IDE 0" : "ACSI 0";
+    drive_names[3] = f ? "IDE 1" : "SCSI 0";
+    drive_names[4] = f ? "SCSI 0" : "SCSI 1";
+    if (settings.model == s_disk_model) {
+        return;
+    }
+    for (int d = FLOPPIES; d < DRIVES; d++) {
+        const char *old = slot_path(s_disk_model, d);
+        if (old != NULL) {
+            char path[1400];
+            snprintf(path, sizeof(path), "%s", old);
+            slot_eject(s_disk_model, d);
+            slot_insert(settings.model, d, path);
+        }
+    }
+    s_disk_model = settings.model;
+}
+
 static bool disk_insert(int drive, const char *path)
 {
-    bool ok = drive < FLOPPIES ? st_floppy_insert(drive, path) :
-              is_scsi(drive) ? st_scsi_insert(drive - SCSI_DRIVE, path) : st_acsi_insert(0, path);
+    bool ok = slot_insert(settings.model, drive, path);
     uint32_t writes[DRIVES];
     disk_write_counts(writes);
     s_space[drive].writes = writes[drive];
@@ -845,27 +926,22 @@ static bool disk_insert(int drive, const char *path)
 
 static void disk_eject(int drive)
 {
-    if (is_scsi(drive)) {
-        st_scsi_eject(drive - SCSI_DRIVE);
-    } else if (drive >= FLOPPIES) {
-        st_acsi_eject(0);
-    } else {
-        st_floppy_eject(drive);
-    }
+    slot_eject(settings.model, drive);
     s_space[drive].waiting = false;
     space_set(drive, 0, 0);
 }
 
 static const char *disk_path(int drive)
 {
-    return is_scsi(drive) ? st_scsi_path(drive - SCSI_DRIVE) :
-           drive >= FLOPPIES ? st_acsi_path(0) : st_floppy_path(drive);
+    return slot_path(settings.model, drive);
 }
 
 static bool disk_write_protected(int drive)
 {
-    return is_scsi(drive) ? st_scsi_write_protected(drive - SCSI_DRIVE) :
-           drive >= FLOPPIES ? st_acsi_write_protected(0) : st_floppy_write_protected(drive);
+    int u;
+    slot_kind_t k = slot_kind(drive, &u);
+    return k == K_SCSI ? st_scsi_write_protected(u) : k == K_IDE ? st_ide_write_protected(u) :
+           k == K_ACSI ? st_acsi_write_protected(0) : st_floppy_write_protected(u);
 }
 
 static bool disk_create(const char *path, uint32_t bytes)
@@ -1177,7 +1253,7 @@ sound_done:;
              tm.tm_year + 1900, tm.tm_mon + 1, tm.tm_mday, tm.tm_hour, tm.tm_min, tm.tm_sec);
     emu_json_row(j, "IKBD", text);
 
-    n = snprintf(text, sizeof(text), falcon() ? "A:, B: WD1772 (.ST, .MSA, .STX); IDE and SCSI not yet" :
+    n = snprintf(text, sizeof(text), falcon() ? "A:, B: WD1772 (.ST, .MSA, .STX); IDE 0, 1 (.IMG, .HD); SCSI not yet" :
                  "A:, B: WD1772 (.ST, .MSA, .STX); ACSI 0, SCSI 0, 1 (.IMG, .HD: an NCR 5380)");
     if (s_cfg.hd_path != NULL) {
         snprintf(text + n, sizeof(text) - n,
@@ -1219,21 +1295,27 @@ static void status(emu_json_t *j, int section)
     }
     st_acsi_status_t as;
     st_scsi_status_t ss;
+    st_ide_status_t is;
     st_acsi_status(&as);
     st_scsi_status(&ss);
+    st_ide_status(&is);
     for (int d = ACSI_DRIVE; d < DRIVES; d++) {
         const char *name = disks_name(d);
         if (name == NULL) {
             continue;
         }
-        int id = is_scsi(d) ? d - SCSI_DRIVE : 0;
-        uint64_t bytes = is_scsi(d) ? st_scsi_size(id) : st_acsi_size(0);
+        int id;
+        slot_kind_t k = slot_kind(d, &id);
+        uint64_t bytes = k == K_SCSI ? st_scsi_size(id) : k == K_IDE ? st_ide_size(id) : st_acsi_size(0);
         snprintf(text, sizeof(text), "%llu %s hard disk", (unsigned long long)(bytes >> (bytes >= 1 << 20 ? 20 : 10)),
                  bytes >= 1 << 20 ? "MB" : "KB");
         uint64_t free_bytes, size = space_get(d, &free_bytes);
-        if (is_scsi(d)) {
+        if (k == K_SCSI) {
             emu_json_drive_space(j, drive_names[d], name, st_scsi_write_protected(id), ss.light == id,
                                  ss.reads[id], ss.writes[id], text, free_bytes, size);
+        } else if (k == K_IDE) {
+            emu_json_drive_space(j, drive_names[d], name, st_ide_write_protected(id), is.light == id,
+                                 is.reads[id], is.writes[id], text, free_bytes, size);
         } else {
             emu_json_drive_space(j, drive_names[d], name, st_acsi_write_protected(0), as.light == 0,
                                  as.reads[0], as.writes[0], text, free_bytes, size);

@@ -60,10 +60,13 @@ Done (esp32ste's core, `ST_MODEL_FALCON`, its CLAUDE.md "The Falcon"):
    rates), the DSP's SSI slot by slot, the codec's adder, gains and
    attenuation with the YM through the ADC; SNDINT and Timer A; the
    output at 50066 Hz; the web page's Sound row.
+4. IDE (2026-12-17): two drives at $F00000 on images (gayle.c's drive),
+   booting AHDI 6.061 from IDE 0; the drive slots IDE 0, IDE 1, SCSI 0 on
+   the Falcon (ACSI 0, SCSI 0, SCSI 1 on the TT; an image moves bus with
+   a change of model).
 
 Next:
 
-4. IDE at $F00000 (TOS probes $F00039: a bus error now, no drive), images.
 5. SCSI through the DMA chip ($FF8606 bit 3 selecting the NCR 5380: the
    TT's tt_scsi.c's 5380), images on the Falcon's SCSI bus.
 6. The memory timing (16 bits at 16 MHz, the Videl's DMA) fitted to
