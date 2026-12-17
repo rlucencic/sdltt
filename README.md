@@ -19,8 +19,9 @@ window, sound, setup screen, web page and console are
   a multisync monitor: ST Low, ST Medium, ST High, TT Low (320 × 480, 256
   colours), TT Medium (640 × 480, 16 colours) and TT High (1280 × 960,
   black and white).
-- The data folder as hard disk C:, floppy images in A: and B:, ACSI and
-  SCSI hard disk images.
+- The data folder as hard disk C:, floppy images in A: and B: (720 KB and
+  1.44 MB disks: both machines have high-density drives), ACSI and SCSI
+  hard disk images.
 - All four serial ports as TCP ports on 127.0.0.1: Modem 1 on 2330, Modem 2
   on 2331, Serial 2 on 2332, Serial 1 on 2333 (`nc 127.0.0.1 2330`).
 - A Falcon030 (the setup screen's Model row): a 68030 at 16 MHz, 1, 4 or

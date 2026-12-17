@@ -131,3 +131,8 @@ Model=Falcon030`, 4 MB, VGA) to the desktop at 100%, 60 frames a second,
 the emulation 4% of a core on the Linux PC and 8% on the Pi (58 C), the
 picture the Mac's to the pixel. sdlmac3, Musashi's other 68030, on the
 Pi: System 7.5.5 to the Finder on the LC III and the LC II (its notes).
+
+Checked (2026-12-17): high-density floppies (esp32ste's CLAUDE.md): a
+1.44 MB disk made by a script (FAT12, 18 sectors, an AUTO probe and a 20
+KB file) in A: from the data folder's `tt/`, the Falcon and the TT boot
+from it and read and write the file right, headless, 99-100%.

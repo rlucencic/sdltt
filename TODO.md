@@ -28,12 +28,6 @@ TT High 71 Hz; Timer B, the VBL and the video counter on them; line keys,
 only changed lines redrawn), the SCU, the configuration switches, SCC DMA
 (registers).
 
-Next:
-
-- Timer B in ST Low counts each of a line's two scan lines (400 a frame):
-  a real TT's count there unchecked, as is TT High's 71 Hz.
-- The SCC's DMA (registers only).
-- A VME card (its spaces bus errors now).
 
 ## The Falcon (started 2026-12-17)
 
@@ -76,10 +70,25 @@ Done (esp32ste's core, `ST_MODEL_FALCON`, its CLAUDE.md "The Falcon"):
    Falcon to its desktop at 100%, 4% of a core on the Linux PC and 8% on
    the Pi, the same picture as the Mac's.
 
-Later: the HD floppy ($FF860E: 1.44 MB disks), Float Math with the
-68882 (1.42 of the FALCON30 set's, whose FPU looks faster than a 16 MHz
-one: its time the cached TT's at 32 MHz), the Videl's own bus time
-against the CPU (the fit takes it in on average),
-the DSP's port connector, MIDI; the matrix's handshake modes, the
-microphone, the YM into the DSP and DMA record; the YM's level against
-DMA's on a real Falcon.
+## Next
+
+The user's request (2026-12-17): "continue 1 to 8", with their software
+(the TCE Falcon Power CDs, TOSEC's ST sets). One commit an item.
+
+1. High-density floppies (2026-12-17, done): 1.44 MB disks on the TT and
+   the Falcon, each read at its own density through $FF860E as on the
+   real drives; the TT's switches say an HD drive (esp32ste's CLAUDE.md).
+2. Real Falcon and TT programs: games, demos, DSP players and system
+   checks from the CDs and TOSEC's Falcon collection; what fails fixed.
+3. The sound system's gaps: the handshake modes, the microphone, the YM
+   into the DSP and DMA record, MIDI, the DSP's port connector.
+4. Speed details: Float Math with the 68882 (1.42 of the FALCON30 set's,
+   whose FPU looks faster than a 16 MHz one), the Videl's own bus time
+   against the CPU (the fit takes it in on average).
+5. The TT's Timer B in ST Low: each of a line's two scan lines counted
+   (400 a frame), a real TT's count unchecked, as is TT High's 71 Hz.
+6. The TT's SCC DMA (registers only).
+7. A VME card (its spaces bus errors now).
+8. The macOS mouse fix (sdlemu 743fc1b) tried on another machine.
+
+Later: the YM's level against DMA's on a real Falcon.
