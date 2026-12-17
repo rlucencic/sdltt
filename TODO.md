@@ -72,10 +72,9 @@ Done (esp32ste's core, `ST_MODEL_FALCON`, its CLAUDE.md "The Falcon"):
    within 0.93-1.09 of the real Falcon, 1.000 on average; the FPU row
    (none, as a stock Falcon, or a 68882 in the socket: esp32emu's Musashi
    traps FPU instructions on a 68030 without one since then).
-
-Next:
-
-7. The Linux PC and the Pi.
+7. The Linux PC and the Pi (2026-12-17): built with no warnings, the
+   Falcon to its desktop at 100%, 4% of a core on the Linux PC and 8% on
+   the Pi, the same picture as the Mac's.
 
 Later: the HD floppy ($FF860E: 1.44 MB disks), Float Math with the
 68882 (1.42 of the FALCON30 set's, whose FPU looks faster than a 16 MHz

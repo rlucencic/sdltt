@@ -122,3 +122,12 @@ Musashi traps FPU instructions on a 68030 without one since its patch
 0032, so a stock Falcon takes line 1111 as the real one does. sdltt
 headless with the 68882 to the desktop, 99-100%, the emulation 14% of a
 core; the setup screen's FPU row (a window screenshot).
+
+Checked (2026-12-17, the Linux PC and the Pi, the Falcon's item 7):
+esp32emu, esp32ste, esp32mac3, sdlemu, sdltt and sdlmac3 pulled, sdltt
+and sdlmac3 built with no warnings on both; sdltt headless (scratch
+settings and data, TOS 4.04 from `~/sdlemu/tt/roms`, `--choice
+Model=Falcon030`, 4 MB, VGA) to the desktop at 100%, 60 frames a second,
+the emulation 4% of a core on the Linux PC and 8% on the Pi (58 C), the
+picture the Mac's to the pixel. sdlmac3, Musashi's other 68030, on the
+Pi: System 7.5.5 to the Finder on the LC III and the LC II (its notes).
