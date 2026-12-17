@@ -114,3 +114,18 @@ The user's request (2026-12-17): "continue 1 to 8", with their software
 8. The macOS mouse fix (sdlemu 743fc1b) tried on another machine.
 
 Later: the YM's level against DMA's on a real Falcon.
+
+## Next: real software (2026-12-17)
+
+The user's request: "continue with the failing Falcon programs, TT
+software and FreeMiNT", tested on the Mac (the host build, sdltt), not
+the boards or the Pi.
+
+1. The failing Falcon programs. Fixed so far (esp32ste's CLAUDE.md,
+   "Real Falcon programs"): the folder drive's Fseek past a file's end,
+   its Fread counts, 8.3 names as TOS parses them, the Falcon's colours
+   line by line: Graoumf Tracker, Super Bomber Man and Obsession run.
+   Left: Eko System's deadlock, Gloop's last 3D object.
+2. TT software: a survey from the user's ATARIST folder.
+3. FreeMiNT on a hard disk image with XaAES, on the TT and the Falcon.
+
