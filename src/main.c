@@ -1122,7 +1122,8 @@ static const disks_config_t disks = {
     .description = "Disk images (.ST, .MSA, .STX; .IMG, .HD hard disks)",
     .title = "Disks",
     .button = "Disks",
-    .nvs_namespace = "floppy",
+    .nvs_namespace = "ttdisks",         /* ("floppy" is sdlste's, in the same settings.ini: its */
+                                        /*  disk_d is ACSI 1, the TT's SCSI 0; until 2026-12-18) */
     .drives = DRIVES,
     .drive_names = drive_names,
     .new_prefix = "EMPTY",
