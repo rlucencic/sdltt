@@ -14,14 +14,11 @@
 #include <time.h>
 #include <string.h>
 #include <strings.h>
-#include <sys/statvfs.h>
-#include <pthread.h>
+#include "emu/host.h"
+#include "emu/thread.h"
 #include <unistd.h>
 #include <errno.h>
-#include <fcntl.h>
-#include <netinet/in.h>
-#include <arpa/inet.h>
-#include <sys/socket.h>
+#include "emu/net.h"
 #include "emu/log.h"
 #include "emu/console.h"
 #include "emu/emu.h"
@@ -54,13 +51,7 @@ static int64_t now_us(void)
 /* Free space where a path is (the boards: the SD card's) */
 static bool space_at(const char *path, uint64_t *total, uint64_t *free_bytes)
 {
-    struct statvfs vfs;
-    if (path == NULL || statvfs(path, &vfs) != 0) {
-        return false;
-    }
-    *total = (uint64_t)vfs.f_blocks * vfs.f_frsize;
-    *free_bytes = (uint64_t)vfs.f_bavail * vfs.f_frsize;
-    return true;
+    return path != NULL && emu_disk_space(path, total, free_bytes);
 }
 
 /* ---- Memory: the TT's ST-RAM (up to 10 MB), TT-RAM (up to 256 MB), the
@@ -188,23 +179,23 @@ typedef struct {
 } space_t;
 
 static space_t s_space[DRIVES + 1];     /* A:, B:, ACSI 0, SCSI 0, SCSI 1, the data folder */
-static pthread_mutex_t s_space_lock = PTHREAD_MUTEX_INITIALIZER;
+static emu_mutex_t s_space_lock = EMU_MUTEX_INIT;
 
 static void space_set(int d, uint64_t free_bytes, uint64_t size)
 {
-    pthread_mutex_lock(&s_space_lock);
+    emu_mutex_lock(&s_space_lock);
     s_space[d].free = free_bytes;
     s_space[d].size = size;
-    pthread_mutex_unlock(&s_space_lock);
+    emu_mutex_unlock(&s_space_lock);
 }
 
 /* The figures for the web page: the size, 0 if not known */
 static uint64_t space_get(int d, uint64_t *free_bytes)
 {
-    pthread_mutex_lock(&s_space_lock);
+    emu_mutex_lock(&s_space_lock);
     *free_bytes = s_space[d].free;
     uint64_t size = s_space[d].size;
-    pthread_mutex_unlock(&s_space_lock);
+    emu_mutex_unlock(&s_space_lock);
     return size;
 }
 
@@ -329,7 +320,7 @@ static const struct { int kind, channel, port; const char *name; } s_lines[SERIA
     { LINE_SCC, 0, 2332, "Serial 2 (SCC A)" }, { LINE_MFP, 1, 2333, "Serial 1 (TT-MFP)" },
     { LINE_MIDI, 0, 2334, "MIDI" },
 };
-static int s_listen[SERIAL_LINES] = { -1, -1, -1, -1, -1 }, s_client[SERIAL_LINES] = { -1, -1, -1, -1, -1 };
+static emu_socket_t s_listen[SERIAL_LINES] = { -1, -1, -1, -1, -1 }, s_client[SERIAL_LINES] = { -1, -1, -1, -1, -1 };
 static usernet_t *s_slip;                       /* SDLTT_SLIP's link, on line s_slip_line */
 static int s_slip_line = -1;
 
@@ -376,19 +367,12 @@ static void serial_open(void)
         if (i == s_slip_line) {
             continue;
         }
-        int fd = socket(AF_INET, SOCK_STREAM, 0);
-        int one = 1;
-        setsockopt(fd, SOL_SOCKET, SO_REUSEADDR, &one, sizeof(one));
-        struct sockaddr_in a = { .sin_family = AF_INET, .sin_port = htons(s_lines[i].port),
-                                 .sin_addr.s_addr = htonl(INADDR_LOOPBACK) };
-        if (fd < 0 || bind(fd, (struct sockaddr *)&a, sizeof(a)) != 0 || listen(fd, 1) != 0) {
-            EMU_LOGW(TAG, "%s: no port %d (%s)", s_lines[i].name, s_lines[i].port, strerror(errno));
-            if (fd >= 0) {
-                close(fd);
-            }
+        emu_socket_t fd = emu_net_listen(false, s_lines[i].port, 1);
+        if (fd == EMU_NO_SOCKET) {
+            EMU_LOGW(TAG, "%s: no port %d (%s)", s_lines[i].name, s_lines[i].port, emu_net_error());
             continue;
         }
-        fcntl(fd, F_SETFL, O_NONBLOCK);
+        emu_net_nonblocking(fd);
         s_listen[i] = fd;
         EMU_LOGI(TAG, "%s on 127.0.0.1:%d", s_lines[i].name, s_lines[i].port);
     }
@@ -402,7 +386,7 @@ static void line_out(int kind, int channel, uint8_t byte)
             continue;
         }
         if (s_lines[i].kind == kind && s_lines[i].channel == channel && s_client[i] >= 0) {
-            (void)send(s_client[i], &byte, 1, 0);   /* (a full socket drops it: a line has no flow control here) */
+            (void)emu_net_send(s_client[i], &byte, 1);  /* (a full socket drops it: a line has no flow control here) */
         }
     }
 }
@@ -445,9 +429,9 @@ static void serial_poll(void)
     }
     for (int i = 0; i < SERIAL_LINES; i++) {
         if (s_listen[i] >= 0 && s_client[i] < 0) {
-            int c = accept(s_listen[i], NULL, NULL);
-            if (c >= 0) {
-                fcntl(c, F_SETFL, O_NONBLOCK);
+            emu_socket_t c = emu_net_accept(s_listen[i]);
+            if (c != EMU_NO_SOCKET) {
+                emu_net_nonblocking(c);
                 s_client[i] = c;
                 s_pending_n[i] = 0;
                 EMU_LOGI(TAG, "%s: connected", s_lines[i].name);
@@ -457,9 +441,9 @@ static void serial_poll(void)
             continue;
         }
         if (s_pending_n[i] < (int)sizeof(s_pending[i])) {
-            ssize_t n = recv(s_client[i], s_pending[i] + s_pending_n[i], sizeof(s_pending[i]) - s_pending_n[i], 0);
-            if (n == 0 || (n < 0 && errno != EAGAIN && errno != EWOULDBLOCK)) {
-                close(s_client[i]);
+            int n = emu_net_recv(s_client[i], s_pending[i] + s_pending_n[i], sizeof(s_pending[i]) - s_pending_n[i]);
+            if (n == 0 || n == -1) {
+                emu_net_close(s_client[i]);
                 s_client[i] = -1;
                 EMU_LOGI(TAG, "%s: closed", s_lines[i].name);
                 continue;

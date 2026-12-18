@@ -1,6 +1,6 @@
 # sdltt
 
-An Atari TT030 and Falcon030 emulator for Linux and macOS through SDL 3.
+An Atari TT030 and Falcon030 emulator for Linux, macOS and Windows through SDL 3.
 In development.
 
 The machine is [esp32ste](https://github.com/rlucencic/esp32ste)'s core

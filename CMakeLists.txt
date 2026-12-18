@@ -8,7 +8,7 @@
 # the boards' builds (and sdlste's) don't change. The 68030 with its MMU is
 # esp32emu's Musashi (../esp32emu, M68K_68030), the runtime sdlemu's
 # (../sdlemu): all four cloned side by side.
-cmake_minimum_required(VERSION 3.20)
+cmake_minimum_required(VERSION 3.21)
 project(sdltt C)
 
 if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
@@ -40,6 +40,7 @@ sdlemu_add_cores(sdltt musashi diskspace scsi z8530 dsp56k am7990 usernet)
 # options, which model the ST's 68000 cycle by cycle
 target_compile_definitions(sdltt PRIVATE M68K_68030 M68K_FETCH_CALLBACKS ST_TT)
 target_link_libraries(sdltt PRIVATE sdlemu)
-target_compile_options(sdltt PRIVATE -Wall -Wextra -Wno-unused-parameter -Wno-unused-result)
+sdlemu_runtime_dlls(sdltt)
+sdlemu_warnings(sdltt -Wno-unused-result)
 
 install(TARGETS sdltt)
