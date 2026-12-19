@@ -142,8 +142,11 @@ bool st_host_disk_free(const char *path, uint64_t *total, uint64_t *free_bytes)
  * once its write count has settled. The data folder is queried separately.
  */
 /* The drives: A:, B:, then the TT's ACSI 0, SCSI 0, SCSI 1 or the
- * Falcon's IDE 0, IDE 1, SCSI 0 (sdlemu's drive pages take five; the core
- * has ACSI 1 and SCSI 2-6 too)
+ * Falcon's IDE 0, SCSI 0, IDE 1 (sdlemu's drive pages take five; the core
+ * has ACSI 1 and SCSI 2-6 too). SCSI 0 is the same slot on both: the TT's
+ * boot disk there boots the Falcon too. Until 2026-12-18 the Falcon's were
+ * IDE 0, IDE 1, SCSI 0, and the TT's SCSI 0 disk became the Falcon's IDE 1,
+ * which TOS 4 doesn't boot from (the user's: no C:)
  */
 enum { FLOPPIES = 2, ACSI_DRIVE = 2, SCSI_DRIVE = 3, SCSI_DRIVES = 2, DRIVES = SCSI_DRIVE + SCSI_DRIVES,
        SPACE_SD = DRIVES };
@@ -158,8 +161,8 @@ static slot_kind_t slot_kind_of(int model, int d, int *unit)
         return K_FLOPPY;
     }
     if (model == SETTINGS_MODEL_FALCON) {
-        *unit = d < FLOPPIES + ST_IDE_DEVICES ? d - FLOPPIES : 0;
-        return d < FLOPPIES + ST_IDE_DEVICES ? K_IDE : K_SCSI;
+        *unit = d == SCSI_DRIVE + 1 ? 1 : 0;          /* IDE 0, SCSI 0, IDE 1 */
+        return d == SCSI_DRIVE ? K_SCSI : K_IDE;
     }
     *unit = d == ACSI_DRIVE ? 0 : d - SCSI_DRIVE;
     return d == ACSI_DRIVE ? K_ACSI : K_SCSI;
@@ -1052,8 +1055,8 @@ static void slots_follow_model(void)
 {
     bool f = falcon();
     drive_names[2] = f ? "IDE 0" : "ACSI 0";
-    drive_names[3] = f ? "IDE 1" : "SCSI 0";
-    drive_names[4] = f ? "SCSI 0" : "SCSI 1";
+    drive_names[3] = "SCSI 0";
+    drive_names[4] = f ? "IDE 1" : "SCSI 1";
     if (settings.model == s_disk_model) {
         return;
     }
@@ -1412,7 +1415,7 @@ sound_done:;
              tm.tm_year + 1900, tm.tm_mon + 1, tm.tm_mday, tm.tm_hour, tm.tm_min, tm.tm_sec);
     emu_json_row(j, "IKBD", text);
 
-    n = snprintf(text, sizeof(text), falcon() ? "A:, B: WD1772 (.ST, .MSA, .STX); IDE 0, 1 and SCSI 0 (.IMG, .HD)" :
+    n = snprintf(text, sizeof(text), falcon() ? "A:, B: WD1772 (.ST, .MSA, .STX); IDE 0, SCSI 0, IDE 1 (.IMG, .HD)" :
                  "A:, B: WD1772 (.ST, .MSA, .STX); ACSI 0, SCSI 0, 1 (.IMG, .HD: an NCR 5380)");
     if (s_cfg.hd_path != NULL) {
         snprintf(text + n, sizeof(text) - n,

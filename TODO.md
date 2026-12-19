@@ -55,9 +55,10 @@ Done (esp32ste's core, `ST_MODEL_FALCON`, its CLAUDE.md "The Falcon"):
    attenuation with the YM through the ADC; SNDINT and Timer A; the
    output at 50066 Hz; the web page's Sound row.
 4. IDE (2026-12-17): two drives at $F00000 on images (gayle.c's drive),
-   booting AHDI 6.061 from IDE 0; the drive slots IDE 0, IDE 1, SCSI 0 on
+   booting AHDI 6.061 from IDE 0; the drive slots IDE 0, SCSI 0, IDE 1 on
    the Falcon (ACSI 0, SCSI 0, SCSI 1 on the TT; an image moves bus with
-   a change of model).
+   a change of model; IDE 1 and SCSI 0 swapped 2026-12-18: the TT's SCSI 0
+   disk had become the Falcon's IDE 1, which TOS 4 doesn't boot from).
 5. SCSI (2026-12-17): the TT's 5380 and disks behind the Falcon's DMA
    chip ($FF8604 with the mode's HDC bit, its DMA through the DMA chip),
    booting AHDI from SCSI 0, writing through DMA.
