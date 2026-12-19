@@ -91,8 +91,9 @@ The user's request (2026-12-17): "continue 1 to 8", with their software
    to the DSP (NoCrew's MP2 player plays), the ADC as a source (the YM to
    DMA record, the DSP and the DAC through the matrix; the microphone
    silence), MIDI on TCP 2334 (the TT and the Falcon), nothing on the
-   DSP's port connector or the external input. Left: the handshake from
-   the DSP's transmit to DMA record.
+   DSP's port connector or the external input; the handshake from the
+   DSP's transmit to DMA record added 2026-12-19 (`falcon_snd.c`,
+   `falcon_dsp.c`).
 4. Speed details (2026-12-17, done): the Videl's share of the bus in each
    video mode (fitted to CoreMark on a real Falcon: 6.49 in ST High, 5.38
    in true colour; here 6.50 and 5.38 on VGA). Left: Float Math with the
