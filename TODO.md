@@ -181,9 +181,13 @@ the boards or the Pi.
    palette in TT High). Open: NetBSD's X on the multisync monitor (TT
    Medium) dies of a NULL read in the server's own code. The site's
    "ultimate + SP1" System V image (gcc 3.3.6, X11 applications, its
-   TT-RAM patch) boots straight to its login too (no kernel rebuild:
-   SP1's kernel has no LAN driver to drop), its xdm login on the TTM 194
-   as well. Its MINIX
+   TT-RAM patch) boots to its login too. Its kernel is made for a
+   NetUSBee, so with the network on its first boot rebuilds it once with
+   the card's `la` driver. Its network was tested on 2026-12-23 and
+   works: SP1's `dhcpc` takes 192.0.2.15 by DHCP, and ping to the
+   gateway, `nslookup`, fetches from this computer and from outside, and
+   telnet in through SDLTT_FORWARDS all work. Its xdm login comes up on
+   the TTM 194 as well. Its MINIX
    1.5 image (a RAR5 archive: unrar 7.3.3 built from RARLAB's source into
    ~/.local/bin, Homebrew has none) is MINIX-ST, for sdlste: from the
    desktop, C:\MINIX.PRG, then `hd3` at its root prompt (hd4 is /usr),
