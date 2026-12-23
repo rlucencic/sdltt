@@ -152,6 +152,34 @@ the boards or the Pi.
    driver needed the BRG's zero count (esp32emu's z8530), and a process
    that had used the FPU broke the kernel (Musashi's FMOVEM read a
    displacement word for each control register: patch 0035).
+4. Unix on the TT (2026-12-23, the user's request: atariunix.com's hard
+   disk images; done in esp32ste's tt_host, sdltt rebuilt on it): Atari
+   System V Release 4.0 (1.1-06, the vanilla + networking image) and
+   NetBSD 6.1.4 boot from SCSI 0 to their logins, root shells run (10 MB
+   ST-RAM, 16-64 MB TT-RAM). System V needed the 5380's arbitration and
+   phase mismatch interrupt, the SCU's even bytes and its VBL/HBL mask,
+   and the GEMDOS clock hook kept out of its kernel; NetBSD needed three
+   fixes in esp32emu's 68030 MMU and bit fields (esp32ste's CLAUDE.md,
+   "Unix on the TT"). The loader waits at `Boot:` for Return; System V's
+   first boot rebuilds its kernel without the LAN driver and reboots.
+   Open: System V's LAN driver looks for the Riebl card at VME
+   $C0FFF0/$C10000 (ours is at $00FFF0, FreeMiNT's and NetBSD's): a
+   jumper choice for the card would give it networking (its image is set
+   up for 10.0.2.15, Hatari's slirp, not usernet's 192.0.2.x); NetBSD's
+   X11 not tried. The site's "ultimate + SP1" System V image (gcc 3.3.6,
+   X11 applications, its TT-RAM patch) boots straight to its login too
+   (no kernel rebuild: SP1's kernel has no LAN driver to drop). Its MINIX
+   1.5 image (a RAR5 archive: unrar 7.3.3 built from RARLAB's source into
+   ~/.local/bin, Homebrew has none) is MINIX-ST, for sdlste: from the
+   desktop, C:\MINIX.PRG, then `hd3` at its root prompt (hd4 is /usr),
+   root's shell on the ST with TOS 1.04 and the STE with 1.62 and 2.06.
+   Not on the TT: it loads its kernel at $600 over TOS 3.06's MMU tables
+   ($700) with the MMU still on, and its first I/O write is translated
+   through garbage (a real TT would do the same). Run from AUTO it breaks
+   on the ST too: there MINIX.PRG's stack lies in the area it loads, and
+   its jump into the kernel writes the return address over MM's code.
+   The images are in ~/sdlemu/tt (System V, both; NetBSD) and
+   ~/sdlemu/st (MINIX), as downloaded.
 
 ## Setup page (the user's request, 2026-12-17)
 
