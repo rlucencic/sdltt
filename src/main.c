@@ -33,8 +33,9 @@ static st_config_t s_cfg;
 static uint16_t s_tos_version;      /* of the running TOS, e.g. 0x0206 */
 
 /* What the machine's settings say the board-only menuconfig options are
- * on the boards (esp32ste's Kconfig defaults): a colour monitor, every
- * resolution offered, the data folder as hard disk C: (the whole of it, as
+ * on the boards (esp32ste's Kconfig defaults): a colour monitor (the TT's
+ * Monitor row may give it the monochrome one), every resolution offered
+ * (but on that one), the data folder as hard disk C: (the whole of it, as
  * the boards' whole SD card), booting from it, disk images in st/ (the ST's
  * own folder; its TOS in tt/roms)
  */
@@ -108,7 +109,7 @@ static void reserve_memory(void)
     s_cfg.rom = malloc(512 * 1024);
     tt_ram_alloc();
 
-    s_cfg.monitor = ST_MONITOR_COLOR;
+    s_cfg.monitor = ST_MONITOR_COLOR;       /* (start() sets the TT's from its Monitor row) */
     s_cfg.any_resolution = true;
     s_cfg.hd_boot = true;
 }
@@ -342,7 +343,7 @@ static void slip_open(void)
     }
     for (int i = 0; names[i]; i++) {
         if (strcmp(spec, names[i]) == 0) {
-            usernet_config_t nc = { .loopback_only = true, .log = slip_log };
+            usernet_config_t nc = { .loopback_only = true, .follow_guest = true, .log = slip_log };
             s_slip = usernet_new(&nc);
             if (s_slip) {
                 s_slip_line = i;
@@ -467,9 +468,11 @@ static void serial_poll(void)
 
 /* ---- The TT's VME LAN card (Riebl's, esp32ste's tt_vme.c) on esp32emu's
  * usernet: a NAT in user mode, 192.0.2.0/24, the gateway 192.0.2.2 this
- * computer (its 127.0.0.1) and the way out, DNS at 192.0.2.3; this
- * computer's ports forwarded to the TT's as SDLTT_FORWARDS lists them:
- * <port>:<the TT's port>[,...] (127.0.0.1 only; none by default) ---- */
+ * computer (its 127.0.0.1) and the way out, DNS at 192.0.2.3; a TT set up
+ * for another /24 moves it there (follow_guest: atariunix.com's System V
+ * image is Hatari's 10.0.2.15, gateway 10.0.2.2); this computer's ports
+ * forwarded to the TT's as SDLTT_FORWARDS lists them: <port>:<the TT's
+ * port>[,...] (127.0.0.1 only; none by default) ---- */
 
 static usernet_t *s_net;
 static usernet_config_t s_net_cfg;
@@ -492,7 +495,7 @@ static void net_start(void)
     if (s_net) {
         return;
     }
-    usernet_config_t nc = { .loopback_only = true, .log = net_log };
+    usernet_config_t nc = { .loopback_only = true, .follow_guest = true, .log = net_log };
     const char *spec = getenv("SDLTT_FORWARDS");
     for (const char *p = spec; p && *p && nc.nfwd < USERNET_FORWARDS;) {
         unsigned h, g;
@@ -588,6 +591,12 @@ static bool start(void)
     s_cfg.start_hz = ST_START_AS_TOS;
     s_cfg.model = models[settings.model < SETTINGS_MODELS ? settings.model : SETTINGS_MODEL_TT];
     s_cfg.falcon_monitor = monitors[settings.monitor < SETTINGS_MONITORS ? settings.monitor : SETTINGS_MONITOR_VGA];
+    /* The TT's monochrome monitor: TT High alone, so TOS's own choice of
+     * modes in Set Preferences (any_resolution's patch offers all six)
+     */
+    bool tt_mono = !falcon() && settings.tt_monitor == SETTINGS_TT_MONITOR_MONO;
+    s_cfg.monitor = tt_mono ? ST_MONITOR_MONO : ST_MONITOR_COLOR;
+    s_cfg.any_resolution = !tt_mono;
     static const st_fpu_t fpus[] = { ST_FPU_NONE, ST_FPU_68881, ST_FPU_68882 };
     s_cfg.fpu = fpus[settings_fpu() <= SETTINGS_FPU_68882 ? settings_fpu() : SETTINGS_FPU_68882];
     s_cfg.max_cpu_speed = 0;
@@ -784,7 +793,7 @@ static const char *const tt_st_ram_names[] = { "2 MB", "4 MB", "8 MB", "10 MB", 
 static const char *const falcon_st_ram_names[] = { "1 MB", "4 MB", "14 MB", "" };
 static const char *const tt_tt_ram_names[] = { "None", "4 MB", "16 MB", "64 MB", "128 MB", "256 MB", "" };
 static const char *const falcon_tt_ram_names[] = { "None", "" };
-static const char *const tt_monitor_names[] = { "Multisync\nevery TT mode", "" };
+static const char *const tt_monitor_names[] = { "Multisync\nevery TT mode", "TTM 194\nmonochrome", "" };
 static const char *const falcon_monitor_names[] = { "VGA", "RGB", "TV", "SM124\nmonochrome", "" };
 static const char *const tt_fpu_names[] = { "68881", "68882", "" };                  /* (SETTINGS_FPU_* - 1) */
 static const char *const falcon_fpu_names[] = { "None", "68881", "68882", "" };      /* (SETTINGS_FPU_*) */
@@ -872,15 +881,22 @@ static void tt_ram_set(int i)
     }
 }
 
+/* The monitor: the Falcon's four; the TT a multisync one or Atari's TTM
+ * 194, TT High alone (the user's request, 2026-12-23: System V's X server
+ * runs only on the monochrome monitor)
+ */
 static int monitor_get(void)
 {
-    return falcon() ? settings.monitor : 0;
+    return falcon() ? settings.monitor : settings.tt_monitor;
 }
 
 static void monitor_set(int i)
 {
     if (falcon() && i >= 0 && i < SETTINGS_MONITORS) {
         settings.monitor = i;
+        settings_save();
+    } else if (!falcon() && i >= 0 && i < SETTINGS_TT_MONITORS) {
+        settings.tt_monitor = i;
         settings_save();
     }
 }
@@ -1196,9 +1212,11 @@ static void status_rows(emu_json_t *j)
                  settings.monitor == SETTINGS_MONITOR_RGB ? "n" : "", monitor[settings.monitor % SETTINGS_MONITORS]);
     } else {
         snprintf(ram, sizeof(ram), "%u MB ST-RAM, %u MB TT-RAM", ram_kb / 1024, (unsigned)(s_cfg.tt_ram_size >> 20));
-        snprintf(text, sizeof(text), "Atari TT030: a 68030 at %.0f MHz with a %s, %s, YM2149, DMA sound, "
+        snprintf(text, sizeof(text), "Atari TT030: a 68030 at %.0f MHz with a %s, %s, %s, YM2149, DMA sound, "
                  "a second MFP, the SCC, the MC146818, SCSI", mhz,
-                 settings.tt_fpu == SETTINGS_FPU_68881 ? "68881" : "68882", ram);
+                 settings.tt_fpu == SETTINGS_FPU_68881 ? "68881" : "68882", ram,
+                 settings.tt_monitor == SETTINGS_TT_MONITOR_MONO ? "the TTM 194 monochrome monitor (TT High)"
+                                                                 : "a multisync monitor");
     }
     emu_json_row(j, "System", text);
 
@@ -1446,8 +1464,9 @@ sound_done:;
         if (s_net) {
             usernet_stats_t ns;
             usernet_stats(s_net, &ns);
-            k += snprintf(text + k, sizeof(text) - (size_t)k, "; NAT 192.0.2.0/24, gateway 192.0.2.2 (this computer); "
-                          "the TT ");
+            unsigned a = ns.net >> 24, b = (ns.net >> 16) & 255, c = (ns.net >> 8) & 255;
+            k += snprintf(text + k, sizeof(text) - (size_t)k, "; NAT %u.%u.%u.0/24, gateway %u.%u.%u.2 (this computer); "
+                          "the TT ", a, b, c, a, b, c);
             if (ns.guest_seen) {
                 k += snprintf(text + k, sizeof(text) - (size_t)k, "%u.%u.%u.%u", (unsigned)(ns.guest_ip >> 24),
                               (unsigned)((ns.guest_ip >> 16) & 255), (unsigned)((ns.guest_ip >> 8) & 255),
@@ -1540,8 +1559,9 @@ static void console_info(char *buf, size_t len)
  *   m <dx> <dy> <btn>  move the mouse, btn bit 0 left, bit 1 right
  *   j <hex>            joystick in port 1, held until the next j: bit 0 up, 1 down,
  *                      2 left, 3 right, 7 fire
- *   R <tos> <ST-RAM KB> <TT-RAM MB | monitor>  restart: TOS 0 3.06 a TT with
- *                      that TT-RAM, 2 4.04 or 3 4.02 a Falcon with monitor
+ *   R <tos> <ST-RAM KB> <TT-RAM MB | monitor> [TT monitor]  restart: TOS 0
+ *                      3.06 a TT with that TT-RAM (and monitor: 0 multisync,
+ *                      1 TTM 194), 2 4.04 or 3 4.02 a Falcon with monitor
  *                      0 VGA, 1 RGB, 2 TV, 3 SM124
  *   T <text>           type it (\n Return), after what's still being typed
  */
@@ -1584,13 +1604,15 @@ static bool console_command(const char *line)
         st_ikbd_joystick(1, strtoul(line + 1, NULL, 16));
         return true;
     case 'R': {
-        /* R <tos> <ST-RAM KB> <TT-RAM MB | monitor>: restart as that, the
-         * TOS saying the model (0 3.06: a TT with that TT-RAM; 2 4.04, 3
+        /* R <tos> <ST-RAM KB> <TT-RAM MB | monitor> [TT monitor]: restart
+         * as that, the TOS saying the model (0 3.06: a TT with that TT-RAM,
+         * and the monitor if given, 0 multisync, 1 the TTM 194; 2 4.04, 3
          * 4.02: a Falcon with that monitor, 0 VGA, 1 RGB, 2 TV, 3 SM124);
          * sizes the rows have
          */
-        int tos = 0, st_kb = 0, last = -1, n, k;
-        if (sscanf(line + 1, "%d %d %d", &tos, &st_kb, &last) != 3 || settings_tos_model(tos) < 0) {
+        int tos = 0, st_kb = 0, last = -1, tt_monitor = -1, n, k;
+        int got = sscanf(line + 1, "%d %d %d %d", &tos, &st_kb, &last, &tt_monitor);
+        if (got < 3 || settings_tos_model(tos) < 0) {
             return true;
         }
         int model = settings_tos_model(tos);
@@ -1602,7 +1624,7 @@ static bool console_command(const char *line)
             const uint16_t *tt_list = settings_tt_ram(model, &n);
             for (k = 0; k < n && tt_list[k] != last; k++) {
             }
-            ok &= k < n;
+            ok &= k < n && (got < 4 || (tt_monitor >= 0 && tt_monitor < SETTINGS_TT_MONITORS));
         } else {
             ok &= last >= 0 && last < SETTINGS_MONITORS;
         }
@@ -1614,6 +1636,9 @@ static bool console_command(const char *line)
             } else {
                 settings.tos = tos;
                 settings.tt_ram_mb = last;
+                if (got == 4) {
+                    settings.tt_monitor = (uint8_t)tt_monitor;
+                }
             }
             settings_set_ram_kb(st_kb);
             settings_save();

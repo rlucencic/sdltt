@@ -117,6 +117,7 @@ void settings_load(void)
     settings.falcon_ram_kb = 4096;
     settings.tt_ram_mb = 4;
     settings.monitor = SETTINGS_MONITOR_VGA;
+    settings.tt_monitor = SETTINGS_TT_MONITOR_MULTISYNC;
     settings.tt_fpu = SETTINGS_FPU_68882;
     settings.falcon_fpu = SETTINGS_FPU_NONE;
     settings.resolution = -1;
@@ -156,6 +157,9 @@ void settings_load(void)
     }
     if (nvs_get_u8(h, "monitor", &u8) == ESP_OK && u8 < SETTINGS_MONITORS) {
         settings.monitor = u8;
+    }
+    if (nvs_get_u8(h, "tt_monitor", &u8) == ESP_OK && u8 < SETTINGS_TT_MONITORS) {
+        settings.tt_monitor = u8;
     }
     if (nvs_get_u8(h, "tt_fpu", &u8) == ESP_OK && (u8 == SETTINGS_FPU_68881 || u8 == SETTINGS_FPU_68882)) {
         settings.tt_fpu = u8;
@@ -199,6 +203,7 @@ void settings_save(void)
     nvs_set_u16(h, "falcon_ram_kb", settings.falcon_ram_kb);
     nvs_set_u16(h, "tt_ram_mb", settings.tt_ram_mb);
     nvs_set_u8(h, "monitor", settings.monitor);
+    nvs_set_u8(h, "tt_monitor", settings.tt_monitor);
     nvs_set_u8(h, "tt_fpu", settings.tt_fpu);
     nvs_set_u8(h, "falcon_fpu_chip", settings.falcon_fpu);
     nvs_set_i8(h, "rez", settings.resolution);

@@ -65,13 +65,17 @@ It belongs to the SDL desktop family of the ESP32 emulators:
   a 68882 (or a 68881), TOS 3.06, 2 to 10 MB of ST-RAM and none to 256 MB of TT-RAM
 - **Every TT resolution** on one screen, like a multisync monitor: ST Low, Medium and High,
   TT Low (320 × 480, 256 colours), TT Medium (640 × 480, 16 colours) and TT High
-  (1280 × 960, black and white); Set Preferences offers all six, and the last one is remembered
+  (1280 × 960, black and white); Set Preferences offers all six, and the last one is remembered.
+  Or Atari's TTM 194 monochrome monitor (the Monitor row): TT High alone, as a real TT with
+  one; Atari System V's X server needs it
 - A real TT's speed: its memories' wait states and the 68030's caches, fitted to GEMBench's
   results from two real TTs
 - Both MFPs, the SCC, the MC146818 clock with its NVRAM (both kept between runs), the SCSI
   controller and its DMA, the SCC's DMA
 - **VME LAN card**: Riebl's card (an Am7990 LANCE) on a network of its own in user mode
-  (the TT 192.0.2.15, the gateway 192.0.2.2 this computer), as FreeMiNT's driver finds it
+  (the TT 192.0.2.15, the gateway 192.0.2.2 this computer, by DHCP too; a TT set up for
+  10.0.2.15, Hatari's and QEMU's address, gets 10.0.2.2 instead), as FreeMiNT's driver,
+  NetBSD's and Atari System V's find it
 
 **The Falcon030**
 - 68030 at **16 MHz**, TOS 4.04 or 4.02, 1, 4 or 14 MB; no FPU as a stock Falcon, or a
@@ -100,8 +104,9 @@ It belongs to the SDL desktop family of the ESP32 emulators:
   menu: 1×, 2×, 4×, 8×), full screen with Ctrl+Alt+F; on macOS the window's menus are on the
   Mac's menu bar
 - **Setup screen** in the window, first thing at start and any time with Ctrl+Alt+M: the model,
-  TOS, ST-RAM, TT-RAM, the Falcon's monitor, the FPU, the floppy's timing, the sound's volume,
-  the drives and their images (insert, eject, new blank ones), Start / Back / Restart, Reset
+  TOS, ST-RAM, TT-RAM, the monitor (the TT's multisync or TTM 194, the Falcon's four), the FPU,
+  the floppy's timing, the sound's volume, the drives and their images (insert, eject, new
+  blank ones), Start / Back / Restart, Reset
 - **The host's keyboard and mouse**: keys by position; a click in the window gives the mouse to
   the machine, Ctrl+Alt+G takes it back (Ctrl+Cmd on macOS)
 - **Serial ports and MIDI as TCP ports** on 127.0.0.1: Modem 1 on 2330, Modem 2 on 2331,
@@ -165,7 +170,9 @@ which new hard disk images are made from so that they boot. Not part of this rep
 | Use a hard disk image | Insert it on the **Disks** page and reset: on the TT into **ACSI 0** or **SCSI 0**, on the Falcon into **IDE 0** or **SCSI 0**. With a driver on it (AHDI, for one) TOS boots from it, its partitions are C: onward and `~/sdlemu` the next letter |
 | Use programs from this computer | Copy them anywhere into `~/sdlemu`: it's drive C: |
 | Talk to a serial port | `nc 127.0.0.1 2330` (Modem 1) |
-| Reach the TT's network from outside | `SDLTT_FORWARDS=<port>:<the TT's port>[,...]` |
+| Reach the TT's network from outside | `SDLTT_FORWARDS=<port>:<the TT's port>[,...]`; telnet into Atari System V: `SDLTT_FORWARDS=2337:23`, then `telnet 127.0.0.1 2337` |
+| Run Atari System V or NetBSD | Their disk image in **SCSI 0**, 10 MB of ST-RAM, 16 MB of TT-RAM or more; System V's loader waits at `Boot:` for Return (its first boot builds a kernel for the machine and starts again); `root`, no password |
+| Run X on them | The Monitor row's **TTM 194 monochrome** (TT High; or `--choice "Monitor=TTM 194"`): System V's xdm login comes up at boot (its session is mwm: click the background for its menu, New Window for an xterm); NetBSD's `startx` gives twm and xterms. On the multisync monitor System V's X server can't start (xdm retries it every second, and keys typed at the console meanwhile go to it) |
 
 Images live in `~/sdlemu/tt/`, settings in `~/.config/sdlemu/settings.ini`; the inserted
 images are remembered across starts. `build/sdltt --help` lists the options.

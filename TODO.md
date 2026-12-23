@@ -12,7 +12,8 @@ filtered when shrunk into the window (sdlemu's `emu_screen_t.smooth`), the 68030
 32 MHz with its MMU and FPU, TT-RAM at $01000000 and the 32-bit map, TOS
 3.06 (512 KB) with its patches (no ROM CRC check, no spin-up wait, every
 resolution in Set Preferences), the TT shifter's six modes and 256-colour
-palette with a multisync monitor (the mono-detect line follows the mode),
+palette with a multisync monitor (the mono-detect line follows the mode;
+since 2026-12-23 also Atari's TTM 194, TT High alone, the Monitor row),
 the TT-MFP (mfp.c compiled again), the MC146818 (2026-12-17: settable,
 update in progress, its interrupts, the NVRAM and the clock kept across
 runs in the settings; the machine's wall clock), the SCC (2026-12-17:
@@ -162,13 +163,27 @@ the boards or the Pi.
    fixes in esp32emu's 68030 MMU and bit fields (esp32ste's CLAUDE.md,
    "Unix on the TT"). The loader waits at `Boot:` for Return; System V's
    first boot rebuilds its kernel without the LAN driver and reboots.
-   Open: System V's LAN driver looks for the Riebl card at VME
-   $C0FFF0/$C10000 (ours is at $00FFF0, FreeMiNT's and NetBSD's): a
-   jumper choice for the card would give it networking (its image is set
-   up for 10.0.2.15, Hatari's slirp, not usernet's 192.0.2.x); NetBSD's
-   X11 not tried. The site's "ultimate + SP1" System V image (gcc 3.3.6,
-   X11 applications, its TT-RAM patch) boots straight to its login too
-   (no kernel rebuild: SP1's kernel has no LAN driver to drop). Its MINIX
+   Networking (2026-12-23, the user's request, done): the card answers
+   at System V's jumper setting too ($C0FFF0/$C10000) with Riebl's
+   battery-backed address, usernet follows a TT set up for 10.0.2.15
+   (Hatari's) to 10.0.2.0/24, and esp32emu's Musashi stacks the 68030's
+   long frame for a read's fault, through which UniSoft's kernel answers
+   inetd's and in.telnetd's NULL reads: System V pings the gateway,
+   resolves names, fetches from the host, and takes telnet through
+   SDLTT_FORWARDS=2337:23 (root's login over it); NetBSD by DHCP on
+   192.0.2.x. X (2026-12-23, done): System V's X server needs the TT's
+   monochrome monitor (its kernel refuses the monochrome screen on a
+   colour one, and xdm restarted the server every second, taking the
+   console's keys), so the Monitor row has the TTM 194 beside the
+   multisync monitor: xdm's login, mwm, an xterm from its menu. NetBSD's
+   X11 (XFree86 3.3.6a) on it too: twm, xclock, xterms; TT High drawn
+   white on black there until its colours followed the TT's manual (no
+   palette in TT High). Open: NetBSD's X on the multisync monitor (TT
+   Medium) dies of a NULL read in the server's own code. The site's
+   "ultimate + SP1" System V image (gcc 3.3.6, X11 applications, its
+   TT-RAM patch) boots straight to its login too (no kernel rebuild:
+   SP1's kernel has no LAN driver to drop), its xdm login on the TTM 194
+   as well. Its MINIX
    1.5 image (a RAR5 archive: unrar 7.3.3 built from RARLAB's source into
    ~/.local/bin, Homebrew has none) is MINIX-ST, for sdlste: from the
    desktop, C:\MINIX.PRG, then `hd3` at its root prompt (hd4 is /usr),

@@ -20,8 +20,15 @@ enum { SETTINGS_FPU_NONE, SETTINGS_FPU_68881, SETTINGS_FPU_68882 };
 /* The Falcon's monitors (the Monitor row; the core's st_falcon_monitor_t) */
 enum { SETTINGS_MONITOR_VGA, SETTINGS_MONITOR_RGB, SETTINGS_MONITOR_TV, SETTINGS_MONITOR_MONO, SETTINGS_MONITORS };
 
+/* The TT's monitors (the Monitor row): a multisync one, every TT mode (the
+ * monochrome-detect line following the mode), or Atari's TTM 194, TT High
+ * alone (the line always monochrome; System V's X server needs it)
+ */
+enum { SETTINGS_TT_MONITOR_MULTISYNC, SETTINGS_TT_MONITOR_MONO, SETTINGS_TT_MONITORS };
+
 /* Machine settings kept in the settings file (section "tt"): a TT030 with
- * TOS 3.06 (UK), 4 MB of ST-RAM and 4 MB of TT-RAM; a Falcon030 with TOS
+ * TOS 3.06 (UK), 4 MB of ST-RAM, 4 MB of TT-RAM and a multisync monitor;
+ * a Falcon030 with TOS
  * 4.04, 4 MB and a VGA monitor
  */
 typedef struct {
@@ -32,6 +39,7 @@ typedef struct {
     uint16_t falcon_ram_kb; /* the Falcon's: 1024, 4096 or 14336 */
     uint16_t tt_ram_mb;     /* 0, 4, 16, 64, 128, 256 */
     uint8_t monitor;        /* the Falcon's: SETTINGS_MONITOR_* */
+    uint8_t tt_monitor;     /* the TT's: SETTINGS_TT_MONITOR_* */
     uint8_t tt_fpu;         /* the TT's: SETTINGS_FPU_68881 or _68882 */
     uint8_t falcon_fpu;     /* the Falcon's socket: SETTINGS_FPU_* (none: a stock one's) */
     int8_t resolution;      /* last desktop resolution, -1 none (Getrez's: 0-2, the TT's 4, 6, 7) */
