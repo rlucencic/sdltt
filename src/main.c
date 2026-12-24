@@ -413,7 +413,7 @@ static void midi_out(uint8_t byte)
 static bool line_in(int i, uint8_t byte)
 {
     switch (s_lines[i].kind) {
-    case LINE_MFP: return st_tt_mfp_receive(s_lines[i].channel, byte);
+    case LINE_MFP: return st_mfp_receive(s_lines[i].channel, byte);
     case LINE_MIDI: return st_tt_midi_receive(byte);
     default: return st_scc_receive(s_lines[i].channel, byte);
     }
@@ -463,7 +463,7 @@ static void serial_poll(void)
         memmove(s_pending[i], s_pending[i] + k, s_pending_n[i] - k);
         s_pending_n[i] -= k;
     }
-    st_tt_modem1_carrier(s_client[0] >= 0 || s_slip_line == 0);     /* (each frame: a reset puts the MFP's lines back) */
+    st_modem1_carrier(s_client[0] >= 0 || s_slip_line == 0);     /* (each frame: a reset puts the MFP's lines back) */
 }
 
 /* ---- The TT's VME LAN card (Riebl's, esp32ste's tt_vme.c) on esp32emu's
@@ -612,7 +612,7 @@ static bool start(void)
         }
         st_tt_set_clock_offset(settings.clock_offset);
         st_scc_tx(serial_out);
-        st_tt_mfp_tx(mfp_out);
+        st_mfp_tx(mfp_out);
         st_tt_midi_tx(midi_out);
         if (!falcon()) {
             net_start();
