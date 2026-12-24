@@ -415,7 +415,7 @@ static bool line_in(int i, uint8_t byte)
     switch (s_lines[i].kind) {
     case LINE_MFP: return st_tt_mfp_receive(s_lines[i].channel, byte);
     case LINE_MIDI: return st_tt_midi_receive(byte);
-    default: return st_tt_scc_receive(s_lines[i].channel, byte);
+    default: return st_scc_receive(s_lines[i].channel, byte);
     }
 }
 
@@ -611,7 +611,7 @@ static bool start(void)
             st_tt_nvram_set(kept);
         }
         st_tt_set_clock_offset(settings.clock_offset);
-        st_tt_scc_tx(serial_out);
+        st_scc_tx(serial_out);
         st_tt_mfp_tx(mfp_out);
         st_tt_midi_tx(midi_out);
         if (!falcon()) {
