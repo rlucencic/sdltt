@@ -178,8 +178,13 @@ the boards or the Pi.
    multisync monitor: xdm's login, mwm, an xterm from its menu. NetBSD's
    X11 (XFree86 3.3.6a) on it too: twm, xclock, xterms; TT High drawn
    white on black there until its colours followed the TT's manual (no
-   palette in TT High). Open: NetBSD's X on the multisync monitor (TT
-   Medium) dies of a NULL read in the server's own code. The site's
+   palette in TT High). NetBSD's X on the multisync monitor (2026-12-24,
+   done): no fault of ours. The image's XF86Config is made for the
+   monochrome monitor (`Depth 1`, "1280x960" first), so on a colour one
+   the kernel gives TT Medium and the server, with no 4-plane visuals,
+   dies of a NULL read, as a real TT would; with `Depth 4` and
+   `Modes "640x480"` there, twm, xclock and xterms run in TT Medium's
+   colours (esp32ste's CLAUDE.md). The site's
    "ultimate + SP1" System V image (gcc 3.3.6, X11 applications, its
    TT-RAM patch) boots to its login too. Its kernel is made for a
    NetUSBee, so with the network on its first boot rebuilds it once with
