@@ -527,7 +527,7 @@ static void net_poll(void)
     usernet_poll(s_net, (uint32_t)((uint64_t)t.tv_sec * 1000u + (uint64_t)t.tv_nsec / 1000000u));
     const uint8_t *f;
     int n;
-    while ((n = usernet_peek(s_net, &f)) > 0 && st_tt_lan_receive(f, n) != ST_LAN_BUSY) {
+    while ((n = usernet_peek(s_net, &f)) > 0 && st_lan_receive(f, n) != ST_LAN_BUSY) {
         usernet_pop(s_net);
     }
 }
@@ -616,7 +616,7 @@ static bool start(void)
         st_tt_midi_tx(midi_out);
         if (!falcon()) {
             net_start();
-            st_tt_lan_tx(net_send);
+            st_lan_tx(net_send);
         }
     }
     tos_rom_unmap(&tos);    /* st_init copied it */
@@ -1457,8 +1457,8 @@ sound_done:;
     emu_json_row(j, "Serial", text);
 
     if (!falcon()) {
-        st_tt_lan_status_t ls;
-        st_tt_lan_status(&ls);
+        st_lan_status_t ls;
+        st_lan_status(&ls);
         int k = snprintf(text, sizeof(text), "Riebl VME LAN card %02x:%02x:%02x:%02x:%02x:%02x%s", ls.mac[0], ls.mac[1],
                          ls.mac[2], ls.mac[3], ls.mac[4], ls.mac[5], ls.running ? " (running)" : " (stopped)");
         if (s_net) {
