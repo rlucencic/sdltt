@@ -184,7 +184,12 @@ the boards or the Pi.
    the kernel gives TT Medium and the server, with no 4-plane visuals,
    dies of a NULL read, as a real TT would; with `Depth 4` and
    `Modes "640x480"` there, twm, xclock and xterms run in TT Medium's
-   colours (esp32ste's CLAUDE.md). The site's
+   colours (esp32ste's CLAUDE.md). The user's copy in ~/sdlemu/tt is set
+   up for both monitors (the same day, a backup beside it): the config's
+   own `Depth 4` subsection uncommented, `DefaultColorDepth 1`, and an
+   `/etc/X11/xinit/xserverrc` that starts X with `-bpp 4` unless the
+   console is TT High's 1280 wide (the kernel's grfcc0 line in
+   `/var/run/dmesg.boot`); plain `startx` checked on both. The site's
    "ultimate + SP1" System V image (gcc 3.3.6, X11 applications, its
    TT-RAM patch) boots to its login too. Its kernel is made for a
    NetUSBee, so with the network on its first boot rebuilds it once with
