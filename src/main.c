@@ -718,7 +718,11 @@ static const uint8_t usage_to_st[0x68] = {
     [0x5F] = 0x67, [0x60] = 0x68, [0x61] = 0x69,                    /* keypad 7 8 9 */
     [0x62] = 0x70,      /* keypad 0 */
     [0x63] = 0x71,      /* keypad . */
+#ifdef __APPLE__
+    [0x64] = 0x29,      /* Apple ISO ` ~ (left of Z) */
+#else
     [0x64] = 0x60,      /* non-US \ (ISO key left of Z) */
+#endif
     [0x67] = 0x64,      /* keypad = -> keypad ) */
 };
 
