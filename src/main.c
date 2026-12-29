@@ -119,16 +119,9 @@ static void reserve_memory(void)
  */
 static void storage(bool sd)
 {
-    const char *hd = NULL;
-    static char hd_path[1200];
-    if (sd) {
-        snprintf(hd_path, sizeof(hd_path), "%s%s%s", emu_data_dir(), ST_HD_FOLDER[0] ? "/" : "", ST_HD_FOLDER);
-        hd = hd_path;
-    }
-    s_cfg.hd_path = hd;
-    emu_set_drive_info(hd ? "Hard disk C: is the data folder (D: or later if a hard disk boots), "
-                            "disk images in its tt/"
-                          : "No data folder: no hard disk or disk images");
+    s_cfg.hd_path = NULL;
+    emu_set_drive_info(sd ? "Disk images in tt/ in the data folder"
+                          : "No data folder: no disk images");
 }
 
 /* For the ST's Dfree() on drive C: */
