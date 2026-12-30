@@ -226,6 +226,6 @@ the boards or the Pi.
 
 ## Roadmap (2026-12-30)
 
-- [ ] Implement Falcon Videl mid-line bursts.
+- [x] Implement Falcon Videl mid-line bursts. (Done 2026-12-30: active-display Videl burst load window `de_start..de_end` leaving HBlank uncontended, 16-word/32-byte FIFO burst counter stepping, mid-frame `$FF8205/$07/$09` counter writes, and per-row video address/hscroll snapshots in `esp32ste/falcon.c` + `st.c`.)
 - [x] Implement Falcon DSP port connector and external sound input. (Done 2026-12-30: 3rd external clock `clk[2]` at 24.576 MHz / `$FF8934` divider, external sound input/output matrix routing with loopback & callbacks, and 3-bit DSP port GPIO `$FF8940/$FF8942` input/output hooks in `esp32ste/falcon_snd.c`.)
 - [ ] Fix remaining Falcon demo incompatibilities.
