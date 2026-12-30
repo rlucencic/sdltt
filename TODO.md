@@ -227,5 +227,5 @@ the boards or the Pi.
 ## Roadmap (2026-12-30)
 
 - [ ] Implement Falcon Videl mid-line bursts.
-- [ ] Implement Falcon DSP port connector and external sound input.
+- [x] Implement Falcon DSP port connector and external sound input. (Done 2026-12-30: 3rd external clock `clk[2]` at 24.576 MHz / `$FF8934` divider, external sound input/output matrix routing with loopback & callbacks, and 3-bit DSP port GPIO `$FF8940/$FF8942` input/output hooks in `esp32ste/falcon_snd.c`.)
 - [ ] Fix remaining Falcon demo incompatibilities.
