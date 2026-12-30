@@ -223,3 +223,9 @@ the boards or the Pi.
 3. (2026-12-17, done) TOS choices sorted by version, lowest first: the Falcon's 4.02 before
    4.04 (the setup page's rows and the ROM list alike; the saved choice
    kept by the version it names, not its place).
+
+## Roadmap (2026-12-30)
+
+- [ ] Implement Falcon Videl mid-line bursts.
+- [ ] Implement Falcon DSP port connector and external sound input.
+- [ ] Fix remaining Falcon demo incompatibilities.
