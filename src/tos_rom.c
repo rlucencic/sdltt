@@ -55,6 +55,7 @@ bool tos_rom_map(const char *name, tos_rom_t *rom)
     rom->size = base == 0xFC0000 ? 192 * 1024 : n > 256 * 1024 ? TOS_SIZE : 256 * 1024;   /* (TOS 1.00-1.04: 192 KB at $FC0000) */
     rom->version = version;
     rom->base = base;
+    rom->country = (uint8_t)country_id;
     return true;
 }
 

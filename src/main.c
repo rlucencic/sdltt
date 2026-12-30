@@ -545,6 +545,8 @@ static const st_falcon_monitor_t monitors[SETTINGS_MONITORS] = {
     ST_FALCON_VGA, ST_FALCON_RGB, ST_FALCON_TV, ST_FALCON_MONO,
 };
 
+static bool s_tos_uk;           /* true when loaded TOS ROM uses UK keyboard layout */
+
 /* (Re)start the ST with the current settings (model, TOS, RAM); the
  * emulation is paused or not started yet
  */
@@ -558,6 +560,7 @@ static bool start(void)
         emu_set_message(message);
         return false;
     }
+    s_tos_uk = tos.country == 3;
     uint32_t ram_size = ram_wanted();
     if (s_cfg.ram == NULL || s_cfg.ram_size != ram_size) {
         free(s_cfg.ram);
@@ -723,6 +726,23 @@ static const uint8_t usage_to_st[0x68] = {
 static const uint8_t modifier_to_st[8] = { 0x1D, 0x2A, 0x38, 0, 0x1D, 0x36, 0x38, 0 };
 
 static uint8_t s_modifiers;     /* modifier usages held, bit n = $E0 + n */
+static uint8_t s_held_sc[0x68]; /* ST scancode sent on press, so release matches */
+static uint8_t s_suppress_shift;/* count of held keys suppressing ST Shift (e.g. Shift+3 -> # on UK TOS) */
+
+static void sync_st_shifts(void)
+{
+    static bool l_sent, r_sent;
+    bool l_want = !s_suppress_shift && (s_modifiers & (1u << 1)) != 0;
+    bool r_want = !s_suppress_shift && (s_modifiers & (1u << 5)) != 0;
+    if (l_want != l_sent) {
+        st_ikbd_key(0x2A, l_want);
+        l_sent = l_want;
+    }
+    if (r_want != r_sent) {
+        st_ikbd_key(0x36, r_want);
+        r_sent = r_want;
+    }
+}
 
 static void hid_key(uint8_t usage, bool pressed)
 {
@@ -737,13 +757,59 @@ static void hid_key(uint8_t usage, bool pressed)
         bool was = (s_modifiers & mask) != 0;
         s_modifiers = pressed ? s_modifiers | (1u << bit) : s_modifiers & ~(1u << bit);
         bool now = (s_modifiers & mask) != 0;
-        if (code && was != now) {
+        if (code == 0x2A || code == 0x36) {
+            sync_st_shifts();
+        } else if (code && was != now) {
             st_ikbd_key(code, now);
         }
         return;
     }
-    if (usage < sizeof(usage_to_st) && usage_to_st[usage]) {
-        st_ikbd_key(usage_to_st[usage], pressed);
+    if (usage >= sizeof(usage_to_st)) {
+        return;
+    }
+    if (!pressed) {
+        uint8_t sc = s_held_sc[usage];
+        if (sc) {
+            s_held_sc[usage] = 0;
+            st_ikbd_key(sc & 0x7F, false);
+            if (sc & 0x80) {
+                if (s_suppress_shift) s_suppress_shift--;
+                sync_st_shifts();
+            }
+        }
+        return;
+    }
+    uint8_t sc = usage_to_st[usage];
+    bool plain_override = false;
+    if (s_tos_uk) {
+        bool shift = (s_modifiers & ((1u << 1) | (1u << 5))) != 0;
+        bool ctrl_alt = (s_modifiers & ((1u << 0) | (1u << 2) | (1u << 4) | (1u << 6))) != 0;
+        if (!ctrl_alt) {
+            if (usage == 0x31) {
+                sc = 0x60;                                      /* \ | on UK TOS */
+            } else if (usage == 0x1F && shift) {
+                sc = 0x28;                                      /* Shift+2 -> @ */
+            } else if (usage == 0x20 && shift) {
+                sc = 0x2B;                                      /* Shift+3 -> # (unshifted) */
+                plain_override = true;
+            } else if (usage == 0x34 && shift) {
+                sc = 0x03;                                      /* Shift+' -> " */
+            } else if ((usage == 0x35
+#ifdef __APPLE__
+                        || usage == 0x64
+#endif
+                        ) && shift) {
+                sc = 0x2B;                                      /* Shift+` -> ~ */
+            }
+        }
+    }
+    if (sc) {
+        if (plain_override) {
+            s_suppress_shift++;
+            sync_st_shifts();
+        }
+        s_held_sc[usage] = sc | (plain_override ? 0x80 : 0);
+        st_ikbd_key(sc, true);
     }
 }
 

@@ -12,6 +12,7 @@ typedef struct {
     size_t size;
     uint16_t version;       /* e.g. 0x0162 */
     uint32_t base;          /* ROM base address in the ST memory map */
+    uint8_t country;        /* TOS header country code (0 = US, 3 = UK, ...) */
 } tos_rom_t;
 
 /* Read <name>.img from the ST's roms/ and check its TOS header; false if it isn't one */
