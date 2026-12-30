@@ -91,12 +91,11 @@ It belongs to the SDL desktop family of the ESP32 emulators:
   share of the bus in each mode to CoreMark's (true colour costs the CPU 17%, as on the real one)
 
 **Disks**
-- **Hard disk C:** the data folder, at file level: copy programs into it, no disk image or
-  driver needed; TOS boots from it and runs its AUTO folder
 - **Floppy drives A: and B:** `.ST`, `.MSA` and `.STX` (Pasti) images, 720 KB and 1.44 MB
   (both machines have high-density drives)
 - **Hard disk images**: the TT's ACSI and SCSI, the Falcon's IDE and SCSI (an image moves
-  bus when you change the model); new ones bootable with AHDI 6.061 when its image is there
+  bus when you change the model); new ones bootable with AHDI 6.061 when its image is there.
+  The GEMDOS host-folder drive is disabled by default
 - **New blank disks** from the setup screen
 
 **Around it**
@@ -107,8 +106,9 @@ It belongs to the SDL desktop family of the ESP32 emulators:
   TOS, ST-RAM, TT-RAM, the monitor (the TT's multisync or TTM 194, the Falcon's four), the FPU,
   the floppy's timing, the sound's volume, the drives and their images (insert, eject, new
   blank ones), Start / Back / Restart, Reset
-- **The host's keyboard and mouse**: keys by position; a click in the window gives the mouse to
-  the machine, Ctrl+Alt+G takes it back (Ctrl+Cmd on macOS)
+- **The host's keyboard and mouse**: US / Apple ISO layout (UK TOS differences such as
+  `Shift+2`, `Shift+3`, `Shift+'`, `\`/`|` and `` ` ``/`~` are remapped symbolically); a click
+  in the window gives the mouse to the machine, Ctrl+Alt+G takes it back (Ctrl+Cmd on macOS)
 - **Serial ports and MIDI as TCP ports** on 127.0.0.1: Modem 1 on 2330, Modem 2 on 2331,
   Serial 2 on 2332, Serial 1 on 2333 (the TT's), MIDI on 2334; or one of them as a SLIP link
   to the same network as the LAN card (`SDLTT_SLIP=modem1`): STinG pings over it
@@ -167,8 +167,7 @@ which new hard disk images are made from so that they boot. Not part of this rep
 | Insert an image | The setup screen's **Disks** page, drop it on the window or the web page, or name it on the command line: `build/sdltt game.st` |
 | Start straight into the machine | `build/sdltt -S`, with the setup screen's rows as `--choice`: `build/sdltt -S --choice Model=Falcon030 --choice Monitor=RGB` |
 | Change the resolution | The desktop's **Set Preferences** on the TT, **Set Video** on the Falcon |
-| Use a hard disk image | Insert it on the **Disks** page and reset: on the TT into **ACSI 0** or **SCSI 0**, on the Falcon into **IDE 0** or **SCSI 0**. With a driver on it (AHDI, for one) TOS boots from it, its partitions are C: onward and `~/sdlemu` the next letter |
-| Use programs from this computer | Copy them anywhere into `~/sdlemu`: it's drive C: |
+| Use a hard disk image | Insert it on the **Disks** page and reset: on the TT into **ACSI 0** or **SCSI 0**, on the Falcon into **IDE 0** or **SCSI 0**. With a driver on it (AHDI, for one) TOS boots from it and mounts its partitions as C: onward |
 | Talk to a serial port | `nc 127.0.0.1 2330` (Modem 1) |
 | Reach the TT's network from outside | `SDLTT_FORWARDS=<port>:<the TT's port>[,...]`; telnet into Atari System V: `SDLTT_FORWARDS=2337:23`, then `telnet 127.0.0.1 2337` |
 | Run Atari System V or NetBSD | Their disk image in **SCSI 0**, 10 MB of ST-RAM, 16 MB of TT-RAM or more; System V's loader waits at `Boot:` for Return (its first boot builds a kernel for the machine and starts again); `root`, no password |
