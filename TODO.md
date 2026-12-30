@@ -228,4 +228,4 @@ the boards or the Pi.
 
 - [x] Implement Falcon Videl mid-line bursts. (Done 2026-12-30: active-display Videl burst load window `de_start..de_end` leaving HBlank uncontended, 16-word/32-byte FIFO burst counter stepping, mid-frame `$FF8205/$07/$09` counter writes, and per-row video address/hscroll snapshots in `esp32ste/falcon.c` + `st.c`.)
 - [x] Implement Falcon DSP port connector and external sound input. (Done 2026-12-30: 3rd external clock `clk[2]` at 24.576 MHz / `$FF8934` divider, external sound input/output matrix routing with loopback & callbacks, and 3-bit DSP port GPIO `$FF8940/$FF8942` input/output hooks in `esp32ste/falcon_snd.c`.)
-- [ ] Fix remaining Falcon demo incompatibilities.
+- [x] Fix remaining Falcon demo incompatibilities. (Done 2026-12-30: audited all 47 TCE Power CD programs + 25 TOSEC Falcon disks + 44 party demos in `esp32ste/CLAUDE.md` — all match Hatari 2.6.1, including Eko System, Gloop, Graoumf Tracker, Super Bomber Man, Obsession, Sexy Eyes, and 6 Sievert — and added Videl mid-line bursts, per-line `$FF8205/$07/$09` address & hscroll snapshots, and DSP port GPIO / external sound matrix routing.)
